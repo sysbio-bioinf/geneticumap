@@ -81,10 +81,8 @@ evolution_loop <- function(fitness.fun, fitness.fun.name, minimize = NULL,
     gen.pars <- list(n.dim = n.dim, lower = lower, upper = upper)
 
     population <- initial.solutions
-    if (representation != "custom") {
-        population <- do.call(ecr::initPopulation, c(list(mu = mu, gen.fun =
-            gen.fun, initial.solutions = initial.solutions), gen.pars))
-    }
+    population <- do.call(ecr::initPopulation, c(list(mu = mu, gen.fun =
+    gen.fun, initial.solutions = initial.solutions), gen.pars))
     fitness <- ecr::evaluateFitness(control, population)
 
     for (i in seq_along(population)) {

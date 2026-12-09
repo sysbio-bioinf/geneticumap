@@ -1,5 +1,3 @@
-options(Seurat.warn.umap.uwot = FALSE)
-
 check_is_named_list_or_matrix <- function(count_data) {
     checkmate::assert(checkmate::check_list(count_data, names = "unique"),
         checkmate::check_class(count_data, "dgCMatrix"),
@@ -19,6 +17,11 @@ select_cells <- function(seurat_obj, config) {
 
 sc_clustering_pipeline <- function(count_data, config, params, return_markers
     = FALSE) {
+    # Store previous Seurat warnings setting
+    prev_seurat_warn <- getOption("Seurat.warn.umap.uwot")
+    # Disable Seurat warnings for UMAP
+    options(Seurat.warn.umap.uwot = FALSE)
+
     check_is_named_list_or_matrix(count_data)
 
     seurat_obj <- Seurat::CreateSeuratObject(counts = count_data, project =
@@ -60,6 +63,9 @@ sc_clustering_pipeline <- function(count_data, config, params, return_markers
     seurat_obj <- Seurat::RunUMAP(seurat_obj, dims =
         seq_len(params$dimensionality), n.neighbors = params$umap_neighbors,
         min.dist = params$umap_min_dist, verbose = FALSE)
+
+    # Enable Seurat warnings for UMAP again
+    options(Seurat.warn.umap.uwot = prev_seurat_warn)
 
     if (return_markers) { # Compute markers if requested
         data_obj.markers <- Seurat::FindAllMarkers(seurat_obj, only.pos = TRUE)

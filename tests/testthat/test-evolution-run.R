@@ -71,15 +71,24 @@ check_umap_min_dist_in_range <- function(scale_factor, min = 0.01, max = 0.7) {
 # run full evolution with default parameters
 test_that("Evolution runs successfully (single-threaded)", {
     testthat::skip_if_not_installed("hdf5r")
+    testthat::skip_if_not_installed("SingleCellExperiment")
 
     results_dir <- prepare_test_directory()
     data_dir <- system.file("extdata", "testdata", package="geneticumap")
+    count_data <- geneticumap:::load_count_data(
+        data_dir = data_dir, gene_column = 1)
+    bioc_data <- SingleCellExperiment::SingleCellExperiment(
+        assays = list(counts = count_data))
 
     # run evolution
     tryCatch({
-        result_params <- run_optimization(data_dir = data_dir, results_dir =
+        result_sce <- run_optimization(se_object = bioc_data, results_dir =
             results_dir, mu = 2, lambda = 4, max_iterations = 2,
             num_processes = 1)
+        result_metadata <- S4Vectors::metadata(result_sce)$geneticumap
+        result_params <- result_metadata$parameters
+        expect_named(result_metadata$fitness_evolution,
+            c("generation", "fitness"))
 
         # check optimized parameters are in default ranges
         check_scale_factor_in_range(result_params$scale_factor)
@@ -100,18 +109,16 @@ test_that("Evolution runs successfully (single-threaded)", {
 
 # set invalid parameters and expect an error message
 test_that("Parameter checks fail as expected", {
-    data_dir <- system.file("extdata", "testdata", package="geneticumap")
+    data_dir <- system.file("extdata", "exampledata", package="geneticumap")
 
     # survival_strategy not in possible choices
     expect_error({
-        run_optimization(data_dir = data_dir, results_dir = results_dir,
-            survival_strategy = "Something")
-    })
+        run_optimization(data_dir = data_dir, survival_strategy = "Something")
+    }, "") #TODO match expected error msg
     # dimensionality out of range (<50)
     expect_error({
-        run_optimization(data_dir = data_dir, results_dir = results_dir,
-            dimensionality_max = 100)
-    })
+        run_optimization(data_dir = data_dir, dimensionality_max = 100)
+    }, "") #TODO match expected error msg
 })
 
 # set one optimized parameter to a fix value by setting _min = _max and
@@ -120,13 +127,13 @@ test_that("Evolution runs with fix parameter (with socket workers)", {
     testthat::skip_if_not_installed("hdf5r")
 
     results_dir <- prepare_test_directory()
-    data_dir <- system.file("extdata", "testdata", package="geneticumap")
+    data_dir <- system.file("extdata", "exampledata", package="geneticumap")
 
     # run evolution with fixed dimensionality
     fix_dimensionality <- 6
     default_dimensionality <- 10
     tryCatch({
-        result_params <- run_optimization(
+        result <- run_optimization(
             data_dir = data_dir, results_dir = results_dir,
             dimensionality_min = fix_dimensionality,
             dimensionality_max = fix_dimensionality, mu = 2, lambda = 4,
@@ -134,6 +141,8 @@ test_that("Evolution runs with fix parameter (with socket workers)", {
             qc_percent_mt_max = 7, mt_gene_pattern = "^MT-",
             qc_gene_min_cells = 5
         )
+        result_params <- result$parameters
+        expect_s4_class(result$seurat, "Seurat")
 
         # check optimized parameters are in expected ranges
         check_scale_factor_in_range(result_params$scale_factor)

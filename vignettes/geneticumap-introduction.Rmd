@@ -2,7 +2,7 @@
 title: "Getting started with geneticUMAP"
 author: "Hanna Wagner, Lisa-Maria Winter, and Dominik Dreiheller"
 package: geneticumap
-output: rmarkdown::html_document
+output: BiocStyle::html_document
 vignette: >
   %\VignetteIndexEntry{Getting Started with geneticUMAP}
   %\VignetteEngine{knitr::rmarkdown}
@@ -13,7 +13,7 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
-## What geneticUMAP Does
+## What geneticUMAP does
 
 Single-cell RNA sequencing (scRNA-seq) enables the characterization of cellular
 heterogeneity at single-cell resolution,but its interpretation relies on
@@ -39,6 +39,16 @@ By automatically identifying a suitable configuration, geneticUMAP eliminates
 the need for manual parameter tuning and enables more objective and robust
 scRNA-seq data visualizations.
 
+Existing Bioconductor and CRAN packages, including bluster, scran,
+scater/scuttle, SC3, and clustree, provide functionality for preprocessing,
+clustering, visualization, and evaluating clustering configurations. However,
+geneticUMAP differs by jointly optimizing six parameters across the entire
+scRNA-seq processing and visualization pipeline using a genetic algorithm.
+Rather than focusing on individual processing steps or clustering quality
+alone, geneticUMAP automatically identifies dataset-specific configurations
+that maximize the preservation of PCA-derived clustering structures in the
+final UMAP visualization, without requiring cell-type annotations.
+
 Alongside this R package, geneticUMAP is available as
 [web application](https://fermat.informatik.uni-ulm.de/geneticumap).
 
@@ -54,49 +64,35 @@ if (!require("BiocManager", quietly = TRUE)) {
 BiocManager::install("geneticumap")
 ```
 
+
 ## Input Data
 
-Provide `run_optimization()` with a directory containing either a 10X Genomics
-matrix (`matrix.mtx`, `barcodes.tsv`, and `features.tsv` or `genes.tsv`) or a
-10X HDF5 file (`.h5`). If the directory contains an HDF5 file, the package
-loads that file. Quality-control thresholds and the mitochondrial gene-name
-pattern can be set with `qc_nfeature_min`, `qc_nfeature_max`,
+Provide `run_optimization()` with a `SummarizedExperiment` containing a
+`counts` assay, or with a directory containing either a 10X Genomics matrix
+(`matrix.mtx`, `barcodes.tsv`, and `features.tsv` or `genes.tsv`) or a 10X
+HDF5 file (`.h5`). If the directory contains an HDF5 file, the package loads
+that file. Quality-control thresholds and the mitochondrial gene-name pattern
+can be set with `qc_nfeature_min`, `qc_nfeature_max`,
 `qc_percent_mt_max`, `qc_gene_min_cells`, and `mt_gene_pattern` in
 `run_optimization()`.
 
 ## Run an Optimization
 
-The package includes a small HDF5 dataset* for this reproducible example. The
-optimization settings below match the lightweight configuration used by the
-package tests.
+The example below runs the optimization with a `SummarizedExperiment`. Instead,
+you can also pass the directory path to `data_dir` in `run_optimization()`.
+
+Result files are written only when `results_dir` is supplied. In that case,
+parameters, UMAP coordinates, cluster identities, and plots are saved there.
 
 ```{r import-package-and-data, message=FALSE, warning=FALSE, results='hide'}
 library(geneticumap)
 
 data_dir <- system.file("extdata", "testdata", package="geneticumap")
-results_dir <- file.path(tempdir(), "geneticumap-vignette-results")
-```
-
-```{r run-optimization, message=FALSE, warning=FALSE, results='hide'}
-optimization_result <- run_optimization(
-    data_dir = data_dir,
-    results_dir = results_dir,
-    mu = 2,
-    lambda = 4,
-    max_iterations = 2,
-    num_processes = 1
-)
-```
-
-The function writes its results to `results_dir` and returns the optimized
-parameters as a named vector. The same parameters are saved in a JSON file
-within `results_dir`.
-
-```{r read-parameters}
-optimization_result
 ```
 
 ## Result Files
+
+When `results_dir` is provided, the output directory contains files such as:
 
 ```{r result-files, echo=FALSE}
 library(knitr)
@@ -134,10 +130,102 @@ The coordinate and cluster tables can be joined by `cell_id`. Comparing the
 two static plots gives a quick visual comparison between the default and
 selected settings; open the interactive HTML file for cell-level exploration.
 
+## Use a Bioconductor Container
+
+Counts can also be imported into a `SummarizedExperiment` and passed directly
+to `run_optimization()`. When no `results_dir` is supplied, the result is
+returned in memory without writing result files.
+
+```{r import-summarized-experiment, message=FALSE, warning=FALSE}
+h5_file <- file.path(data_dir, "data.h5")
+counts <- Seurat::Read10X_h5(filename = h5_file)
+bioc_data <- SummarizedExperiment::SummarizedExperiment(
+    assays = list(counts = counts)
+)
+```
+
+```{r bioc-run, message=FALSE, warning=FALSE, results='hide'}
+bioc_result <- run_optimization(
+    se_object = bioc_data,
+    mu = 2,
+    lambda = 4,
+    max_iterations = 2,
+    num_processes = 1
+)
+```
+
+The returned `SingleCellExperiment` contains the UMAP coordinates in its
+reduced dimensions and cluster identities in its cell metadata. Parameters
+and fitness scores for each generation are stored in its metadata.
+
+```{r inspect-bioconductor-result}
+umap_coordinates <- SingleCellExperiment::reducedDim(bioc_result, "UMAP")
+cluster_identities <- SummarizedExperiment::colData(bioc_result)$seurat_clusters
+names(cluster_identities) <- colnames(bioc_result)
+result_metadata <- S4Vectors::metadata(bioc_result)$geneticumap
+optimization_parameters <- result_metadata$parameters
+fitness_evolution <- result_metadata$fitness_evolution
+
+print(utils::head(umap_coordinates, 5))
+print(utils::head(cluster_identities, 5))
+print(utils::head(fitness_evolution))
+print(optimization_parameters)
+```
+
+The existing package plotters can also use these extracted results directly.
+The UMAP plot uses the object's coordinates and cluster identities; the
+fitness plot uses the generation-level fitness table.
+
+```{r umap, echo=FALSE, fig.cap="UMAP by cluster identity"}
+umap_plot_files <- file.path(tempdir(), c("geneticumap-sce-umap.html",
+    "geneticumap-sce-umap.png"))
+plot_seurat <- SeuratObject::as.Seurat(bioc_result)
+SeuratObject::Idents(plot_seurat) <- cluster_identities
+umap_widget <- geneticumap:::plot_interactive_umap_from_res(
+    output_file_html = umap_plot_files[1],
+    output_file_static = umap_plot_files[2],
+    res = list(best.umap = umap_coordinates,
+        best.clusters = cluster_identities, best.markers = NULL,
+        best.seurat = plot_seurat)
+)
+    print(umap_widget)
+knitr::include_graphics(umap_plot_files[2])
+```
+
+```{r fitness, echo=FALSE, fig.cap="Fitness by generation"}
+fitness_plot_file <- file.path(tempdir(), "geneticumap-sce-fitness.png")
+geneticumap:::scatter_singledim(
+    ecr_result = fitness_evolution,
+    file_name = fitness_plot_file,
+    ymax = max(c(0, fitness_evolution$fitness), na.rm = TRUE) * 1.05,
+    default_chi = NA_real_
+)
+knitr::include_graphics(fitness_plot_file)
+```
+
 ## References
 
-*The test dataset included in this package is a synthetic dataset. No biological
-interpretation can be deduced from the results retrieved from it.
+The example dataset in this vignette is derived from the publicly available
+3k PBMCs from a Healthy Donor dataset provided by 10x Genomics (2016). The
+original dataset contains single-cell RNA sequencing measurements from
+peripheral blood mononuclear cells obtained from a healthy human donor.
+Before inclusion in the package, the data were subsetted and processed to
+remove the original gene identifiers. Gene symbols and Ensembl gene IDs were
+replaced with artificial identifiers (e.g., SYNTHETIC_GENE_00001), while cell
+barcodes and expression measurements were retained. The included datasets
+therefore contain real experimental measurements with anonymized gene
+identifiers, not fully synthetic data. Processing steps for both .h5 files
+are documented in inst/scripts/.
+The original dataset is distributed under the Creative Commons Attribution
+4.0 International (CC BY 4.0) licence, which permits modification and
+redistribution with appropriate attribution.
+Dataset citation:
+10x Genomics (2016, May 26). 3k PBMCs from a Healthy Donor, Universal 3'
+dataset analyzed using Cell Ranger v1.1.0. 10x Genomics.
+Dataset catalog: https://www.10xgenomics.com/datasets
+Licence: https://creativecommons.org/licenses/by/4.0/
+Citation guidelines: https://www.10xgenomics.com/support
+The citation follows the format recommended by 10x Genomics.
 
 
 ## Session Information

@@ -6,8 +6,9 @@
 RNA-seq data using an evolutionary algorithm.}
 \usage{
 run_optimization(
-  data_dir,
-  results_dir = file.path(data_dir, "results"),
+  data_dir = NULL,
+  se_object = NULL,
+  results_dir = NULL,
   gene_column = 1,
   max_iterations = 10,
   mu = 5,
@@ -36,12 +37,15 @@ run_optimization(
 )
 }
 \arguments{
-\item{data_dir}{the directory with a .h5 file or 10X Genomics dataset
-(expected files: barcodes.tsv, genes.tsv, matrix.mtx) to run the
-optimization with}
+\item{data_dir}{the optional directory with a .h5 file or 10X Genomics
+dataset (expected files: barcodes.tsv, genes.tsv, matrix.mtx)}
 
-\item{results_dir}{the directory to save the result files of the
-optimization, the directory is created if it does not exist}
+\item{se_object}{the optional \code{SummarizedExperiment} object containing the
+count data.
+If provided, this takes precedence over \code{data_dir}.}
+
+\item{results_dir}{optional directory for result files. Files are written
+only when this is supplied, and the directory is created if needed.}
 
 \item{gene_column}{the position of the gene names in the genes.tsv file on
 a 10x Genomics dataset}
@@ -118,7 +122,10 @@ cell}
 detected to be retained}
 }
 \value{
-the optimized parameters of the evolution as named vector
+For file-path input, a list containing the optimized parameters,
+Seurat object, and fitness by generation. For \code{SummarizedExperiment} input,
+a \code{SingleCellExperiment} containing the optimized result, with parameters
+and fitness by generation in its \code{geneticumap} metadata.
 }
 \description{
 This function optimizes UMAP-based clustering pipeline parameters for
@@ -132,13 +139,14 @@ space and their cluster labels, which are derived from the PCA space.
 \details{
 The core idea is:
 \enumerate{
-\item Load the 10X or h5 single-cell dataset.
+\item (Optionally) Load the 10X or h5 single-cell dataset.
 \item Run a fixed Seurat workflow with a small set of tunable parameters.
 \item Extract UMAP coordinates and cluster identities.
 \item Score the resulting clustering with the Calinski-Harabasz index.
 \item Use an evolutionary algorithm to explore the parameter space.
-\item Save the search result and export reporting artifacts for downstream
+\item Optionally save the search result and reporting artifacts for downstream
 analysis.
+TODO: add plotting functionality
 }
 }
 \section{Parameter Optimization}{
@@ -196,8 +204,9 @@ survival.
 \section{Dataset}{
 
 
-The dataset to run the optimization with may be an h5 file or a 10X
-Genomics dataset.
+The dataset may be provided as \code{SummarizedExperiment} (parameter
+\code{se_object}) with a \code{counts} assay, or loaded from an h5 file or a 10X
+Genomics dataset (parameter \code{data_dir}).
 Both types are accepted by Seurat and read in by \code{Read10X(...)} /
 \code{Read10X_h5(...)} and \code{CreateSeuratObject(...)}.
 After loading of the dataset, quality control filtering is applied. Its
@@ -257,10 +266,11 @@ data_dir <- system.file("extdata", "exampledata", package="geneticumap")
 # run simple example with multiple processes
 results_dir_1 <- file.path(tempdir(), "geneticumap-example-1")
 run_optimization(data_dir = data_dir, results_dir = results_dir_1, mu = 2,
-    lambda = 4, max_iterations = 8)
+    lambda = 4, max_iterations = 5)
 
 # run simple example with single process and fix dimensionality
 results_dir_2 <- file.path(tempdir(), "geneticumap-example-2")
 run_optimization(data_dir = data_dir, results_dir = results_dir_2,
-    dimensionality_min = 6, dimensionality_max = 6, num_processes = 1)
+    dimensionality_min = 6, dimensionality_max = 6,
+    num_processes = 1, max_iterations = 2)
 }

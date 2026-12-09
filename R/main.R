@@ -2,26 +2,34 @@ optimization_params <- c("scale_factor", "nfeatures", "dimensionality",
     "resolution", "umap_neighbors", "umap_min_dist")
 
 # data loading - format check
-load_count_data <- function(data_dir, gene_column) {
-    h5_file <- list.files(data_dir, pattern = "\\.h5$", full.names = TRUE)[1]
-    if (!is.na(h5_file)) {
-        # check if hdf5r is installed to read in the file
-        if (!requireNamespace("hdf5r", quietly = TRUE)) {
-            stop(
-                "The package 'hdf5r' is necessary to use the .h5 file type.
-                Install it with install.packages('hdf5r').",
-                call. = FALSE
-            )
-        }
-        counts <- Seurat::Read10X_h5(filename = h5_file)
-    } else {
-        counts <- Seurat::Read10X(data.dir = data_dir, gene.column =
-            gene_column)
-    }
+# detect inherited object and read counts
+load_count_data <- function(se_object=NULL, data_dir=NULL, gene_column) {
+    if (!is.null(se_object) && inherits(se_object, "SummarizedExperiment")) {
+        counts <- SummarizedExperiment::assay(se_object, "counts") 
+    } else if (!is.null(data_dir)) {
+        h5_file <- list.files(
+            data_dir, pattern = "\\.h5$", full.names = TRUE)[1]
+        if (!is.na(h5_file)) {
+            # check if hdf5r is installed to read in the file
+            if (!requireNamespace("hdf5r", quietly = TRUE)) {
+                stop(
+                    "The package 'hdf5r' is necessary to use the .h5 file type.
+                    Install it with install.packages('hdf5r').",
+                    call. = FALSE
+                )
+            }
+            counts <- Seurat::Read10X_h5(filename = h5_file)
+        } else {
+            counts <- Seurat::Read10X(data.dir = data_dir, gene.column =
+                gene_column)
+        } 
 
-    # replace underscores with dashes in the feature names
-    rownames(counts) <- gsub("_", "-", rownames(counts))
-    return(counts)
+        # replace underscores with dashes in the feature names
+        rownames(counts) <- gsub("_", "-", rownames(counts))
+        return(counts)
+    } else {
+        stop("Either 'se_object' or 'data_dir' must be provided.")
+    }
 }
 
 # checks for a successful write access in the given directory
@@ -144,8 +152,11 @@ create_config <- function(results_dir, gene_column, max_iterations, mu,
             file_umap_plot_static = "umap-static.png")))
 }
 
-internal_run_optimization <- function(config, data_dir, results_dir) {
-    count_data <- load_count_data(data_dir, config$evolution$gene_column)
+internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
+    results_dir) {
+    count_data <- load_count_data(
+        se_object = se_object, data_dir = data_dir,
+        gene_column = config$evolution$gene_column)
 
     # exchange data with socket workers
     parallelMap::parallelExport(objnames = c("get_umap_coords",
@@ -153,19 +164,29 @@ internal_run_optimization <- function(config, data_dir, results_dir) {
         "count_data", "check_is_named_list_or_matrix", "select_cells"))
 
     evolution_result <- run_evolution(config, count_data)
+    fitness_evolution <- do.call(rbind, lapply(
+        seq_len(evolution_result$log$env$n.gens), function(generation) {
+            population <- evolution_result$log$env$pop[[generation]]
+            data.frame(generation = generation - 1L,
+                fitness = as.numeric(population$fitness))
+        }))
     best_candidate <- extract_best_candidate(count_data, evolution_result,
         config)
     message("Optimization finished successfully")
 
-    message("Writing result files...")
-    write_result(count_data = count_data, res = c(evolution_result,
-        best_candidate), results_dir = results_dir, config = config,
-        fitness_fun = fitness_function_factory(
-            function_selection = config$evolution$fitness_func,
-            count_data = count_data, config = config))
+    if (!is.null(results_dir)) {
+        message("Writing result files...")
+        write_result(count_data = count_data, res = c(evolution_result,
+            best_candidate), results_dir = results_dir, config = config,
+            fitness_fun = fitness_function_factory(
+                function_selection = config$evolution$fitness_func,
+                count_data = count_data, config = config))
+    }
 
     names(best_candidate$best.params) <- optimization_params
-    return(best_candidate$best.params)
+    return(list(parameters = best_candidate$best.params,
+        seurat = best_candidate$best.seurat,
+        fitness_evolution = fitness_evolution))
 }
 
 #' Optimizes UMAP-based clustering pipeline parameters for single-cell
@@ -181,13 +202,14 @@ internal_run_optimization <- function(config, data_dir, results_dir) {
 #'
 #' The core idea is:
 #'
-#' 1. Load the 10X or h5 single-cell dataset.
+#' 1. (Optionally) Load the 10X or h5 single-cell dataset.
 #' 2. Run a fixed Seurat workflow with a small set of tunable parameters.
 #' 3. Extract UMAP coordinates and cluster identities.
 #' 4. Score the resulting clustering with the Calinski-Harabasz index.
 #' 5. Use an evolutionary algorithm to explore the parameter space.
-#' 6. Save the search result and export reporting artifacts for downstream
+#' 6. Optionally save the search result and reporting artifacts for downstream
 #' analysis.
+#'TODO: add plotting functionality
 #'
 #' @section Parameter Optimization:
 #'
@@ -238,8 +260,9 @@ internal_run_optimization <- function(config, data_dir, results_dir) {
 #'
 #' @section Dataset:
 #'
-#' The dataset to run the optimization with may be an h5 file or a 10X
-#' Genomics dataset.
+#' The dataset may be provided as `SummarizedExperiment` (parameter
+#' `se_object`) with a `counts` assay, or loaded from an h5 file or a 10X
+#' Genomics dataset (parameter `data_dir`).
 #' Both types are accepted by Seurat and read in by `Read10X(...)` /
 #' `Read10X_h5(...)` and `CreateSeuratObject(...)`.
 #' After loading of the dataset, quality control filtering is applied. Its
@@ -285,11 +308,13 @@ internal_run_optimization <- function(config, data_dir, results_dir) {
 #' parameter.
 #' You can then disable parallelization by setting `num_processes = 1`.
 #'
-#' @param data_dir the directory with a .h5 file or 10X Genomics dataset
-#' (expected files: barcodes.tsv, genes.tsv, matrix.mtx) to run the
-#' optimization with
-#' @param results_dir the directory to save the result files of the
-#' optimization, the directory is created if it does not exist
+#' @param data_dir the optional directory with a .h5 file or 10X Genomics
+#' dataset (expected files: barcodes.tsv, genes.tsv, matrix.mtx)
+#' @param se_object the optional `SummarizedExperiment` object containing the
+#' count data.
+#' If provided, this takes precedence over `data_dir`.
+#' @param results_dir optional directory for result files. Files are written
+#' only when this is supplied, and the directory is created if needed.
 #' @param gene_column the position of the gene names in the genes.tsv file on
 #' a 10x Genomics dataset
 #' @param max_iterations the maximum number of iterations of the evolution
@@ -340,7 +365,10 @@ internal_run_optimization <- function(config, data_dir, results_dir) {
 #' @param qc_gene_min_cells minimum number of cells in which a gene must be
 #' detected to be retained
 #' @export
-#' @returns the optimized parameters of the evolution as named vector
+#' @returns For file-path input, a list containing the optimized parameters,
+#' Seurat object, and fitness by generation. For `SummarizedExperiment` input,
+#' a `SingleCellExperiment` containing the optimized result, with parameters
+#' and fitness by generation in its `geneticumap` metadata.
 #' @examples
 #' # load package example data
 #' data_dir <- system.file("extdata", "exampledata", package="geneticumap")
@@ -348,14 +376,16 @@ internal_run_optimization <- function(config, data_dir, results_dir) {
 #' # run simple example with multiple processes
 #' results_dir_1 <- file.path(tempdir(), "geneticumap-example-1")
 #' run_optimization(data_dir = data_dir, results_dir = results_dir_1, mu = 2,
-#'     lambda = 4, max_iterations = 8)
+#'     lambda = 4, max_iterations = 5)
 #'
 #' # run simple example with single process and fix dimensionality
 #' results_dir_2 <- file.path(tempdir(), "geneticumap-example-2")
 #' run_optimization(data_dir = data_dir, results_dir = results_dir_2,
-#'     dimensionality_min = 6, dimensionality_max = 6, num_processes = 1)
-run_optimization <- function(data_dir, results_dir = file.path(data_dir,
-    "results"), gene_column = 1, max_iterations = 10, mu = 5, lambda = 10,
+#'     dimensionality_min = 6, dimensionality_max = 6,
+#'     num_processes = 1, max_iterations = 2)
+run_optimization <- function(data_dir=NULL, se_object=NULL,
+    results_dir=NULL, gene_column = 1,
+    max_iterations = 10, mu = 5, lambda = 10,
     survival_strategy = "plus", probability_mutation = 1,
     adapt_mutation_rate = 0.7, scale_factor_min = 1000, nfeatures_min = 500,
     dimensionality_min = 5, resolution_min = 0.1, umap_neighbors_min = 5,
@@ -374,6 +404,8 @@ run_optimization <- function(data_dir, results_dir = file.path(data_dir,
         umap_min_dist_max, num_processes, qc_nfeature_min, qc_nfeature_max,
         qc_percent_mt_max, mt_gene_pattern, qc_gene_min_cells)
 
+    is_bioconductor_input <- inherits(se_object, "SummarizedExperiment")
+
     message("Initializing optimization...")
 
     config <- create_config(results_dir, gene_column, max_iterations, mu,
@@ -384,9 +416,12 @@ run_optimization <- function(data_dir, results_dir = file.path(data_dir,
         umap_min_dist_max, qc_nfeature_min, qc_nfeature_max,
         qc_percent_mt_max, mt_gene_pattern, qc_gene_min_cells)
 
-    # create results directory
-    if (!dir.exists(results_dir)) dir.create(results_dir, showWarnings = TRUE)
-    check_write_permissions(results_dir)
+    if (!is.null(results_dir)) {
+        if (!dir.exists(results_dir)) {
+            dir.create(results_dir, recursive = TRUE, showWarnings = TRUE)
+        }
+        check_write_permissions(results_dir)
+    }
 
     # setup parallelization with socket workers
     on.exit(expr = parallelMap::parallelStop(), add = TRUE)
@@ -396,10 +431,21 @@ run_optimization <- function(data_dir, results_dir = file.path(data_dir,
         level = "ecr.evaluateFitness")
     parallelMap::parallelStart(mode = "socket", cpus = num_processes)
 
-    result_params <- internal_run_optimization(config, data_dir, results_dir)
+    result <- internal_run_optimization(
+        config = config, se_object = se_object, data_dir = data_dir,
+        results_dir = results_dir)
 
     # stop socket workers
     parallelMap::parallelStop()
 
-    return(result_params)
+    if (is_bioconductor_input) {
+        result_sce <- Seurat::as.SingleCellExperiment(result$seurat)
+        S4Vectors::metadata(result_sce)$geneticumap <- list(
+            parameters = result$parameters,
+            fitness_evolution = result$fitness_evolution)
+        # Return an SCE object for SummarizedExperiment input.
+        return(result_sce)
+    }
+
+    return(result) # return parameters and Seurat object for file-path input
 }

@@ -1,3 +1,5 @@
+#' @importFrom rlang .data
+
 plot_umap <- function(count_data, config, ind, filename, ...) {
     ind <- as.list(ind)
     names(ind) <- config$evolution$optimization_params
@@ -24,29 +26,38 @@ plot_interactive_umap_from_res <- function(output_file_html,
     umap$cluster_label <- factor(paste("Cluster", umap$cluster), levels =
         cluster_labels)
     markers <- res$best.markers
-    if (is.null(markers$gene)) markers$gene <- rownames(markers)
+    if (is.null(markers) || nrow(markers) == 0L) {
+        p <- plotly::plot_ly(umap, x = ~umap_1, y = ~umap_2,
+            type = "scattergl", mode = "markers", color = ~cluster_label,
+            colors = unname(cluster_colors))
+    } else {
+        if (is.null(markers$gene)) markers$gene <- rownames(markers)
 
-    # design hover text
-    top20 <- lapply(split(markers, as.character(markers$cluster)),
-        \(df) utils::head(df$gene[order(df$avg_log2FC, decreasing = TRUE)], 20))
-    hover <- stats::setNames(vapply(names(top20), \(cl) {
-        genes <- top20[[cl]]
-        gene_text <- paste(vapply(seq(1, length(genes), 5),
-            \(i) paste(genes[i:min(i + 4, length(genes))], collapse = ", "),
-            FUN.VALUE = character(1)
-        ), collapse = "<br>")
-        paste0("Cluster: ", cl, "<br>Top 20 markers:<br>", gene_text)
-    }, character(1)), names(top20))
+        # design hover text
+        top20 <- lapply(split(markers, as.character(markers$cluster)),
+            \(df) utils::head(df$gene[order(df$avg_log2FC,
+                decreasing = TRUE)], 20))
+        hover <- stats::setNames(vapply(names(top20), \(cl) {
+            genes <- top20[[cl]]
+            gene_text <- paste(vapply(seq(1, length(genes), 5),
+                \(i) paste(genes[i:min(i + 4, length(genes))],
+                    collapse = ", "), FUN.VALUE = character(1)),
+                collapse = "<br>")
+            paste0("Cluster: ", cl, "<br>Top 20 markers:<br>", gene_text)
+        }, character(1)), names(top20))
 
-    # generate and save plot
-    p <- plotly::plot_ly(umap, x = ~umap_1, y = ~umap_2, type = "scattergl",
-        mode = "markers", color = ~cluster_label, colors =
-        unname(cluster_colors), text = ~hover[cluster], hoverinfo = "text")
+        p <- plotly::plot_ly(umap, x = ~umap_1, y = ~umap_2,
+            type = "scattergl", mode = "markers", color = ~cluster_label,
+            colors = unname(cluster_colors), text = ~hover[cluster],
+            hoverinfo = "text")
+    }
     htmlwidgets::saveWidget(p, output_file_html, selfcontained = TRUE, libdir
         = NULL)
     static_colors <- stats::setNames(unname(cluster_colors), as.character
         (cluster_ids))
-    umap_plot <- Seurat::DimPlot(res$best.seurat, reduction = "umap") +
+    reductions <- SeuratObject::Reductions(res$best.seurat)
+    umap_reduction <- reductions[tolower(reductions) == "umap"][1]
+    umap_plot <- Seurat::DimPlot(res$best.seurat, reduction = umap_reduction) +
         ggplot2::scale_color_manual(name = "Cluster", values = static_colors,
             breaks = names(static_colors), labels = cluster_labels, drop = FALSE
         ) +
@@ -56,15 +67,19 @@ plot_interactive_umap_from_res <- function(output_file_html,
     invisible(p)
 }
 
-# x axis = generation, y axis = fitness of each individual per generation,
-# blue dashed line = fitness of default parameters
+# x axis = generation, y axis = fitness of each individual per generation
 scatter_singledim <- function(ecr_result, file_name, ymax, default_chi) {
-    population <- ecr_result$log$env$pop
-    indexed_fitness <- as.data.frame(do.call(rbind,
-        lapply(seq_along(population), function(i) {
-            t(vapply(population[[i]]$fitness, function(x) c(x, i - 1),
-                FUN.VALUE = numeric(2)))})))
-    colnames(indexed_fitness) <- c("Fitness", "Generation")
+    if (is.data.frame(ecr_result)) {
+        indexed_fitness <- data.frame(Fitness = ecr_result$fitness,
+            Generation = ecr_result$generation)
+    } else {
+        population <- ecr_result$log$env$pop
+        indexed_fitness <- as.data.frame(do.call(rbind,
+            lapply(seq_along(population), function(i) {
+                t(vapply(population[[i]]$fitness,
+                    function(x) c(x, i - 1), FUN.VALUE = numeric(2)))})))
+        colnames(indexed_fitness) <- c("Fitness", "Generation")
+    }
     scatter_plot <- ggplot2::ggplot(indexed_fitness, ggplot2::aes(x =
         .data[["Generation"]], y = .data[["Fitness"]])) +
         ggplot2::coord_cartesian(ylim = c(0, ymax)) +

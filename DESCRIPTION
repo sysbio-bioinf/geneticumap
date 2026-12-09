@@ -1,17 +1,30 @@
 Package: geneticumap
-Title: Evolutionary Algorithm for UMAP-based Clustering Pipeline Parameter Optimization for Single-Cell RNA-Seq Data
+Title: GeneticUMAP: Objective and Robust Parameter Optimization for
+    scRNA-Seq Data
 Version: 0.99.6
 Date: 2026-10-20
 Authors@R: c(
-    person("Hanna", "Wagner", email = "hanna.wagner@uni-ulm.de", role = c("aut")),
-    person("Lisa-Maria", "Winter", email = "lisa-maria-1.winter@uni-ulm.de", role = c("aut")),
+    person("Hanna", "Wagner", email = "hanna.wagner@uni-ulm.de",
+        role = c("aut")),
+    person("Lisa-Maria", "Winter",
+        email = "lisa-maria-1.winter@uni-ulm.de", role = c("aut")),
     person("Dominik", "Dreiheller", role = c("aut")),
-    person("Hans A.", "Kestler", email = "hans.kestler@uni-ulm.de", role = c("cre"), comment=c(ORCID="0000-0002-4759-5254")))
-Description: The geneticumap package searches for single-cell clustering parameters by treating the Seurat preprocessing and clustering workflow
-    as an optimization problem. The UMAP-based clustering pipeline parameters for single-cell RNA-seq data (like resolution, number of PCs, or neighbor counts)
-    evolve using an evolutionary algorithm to systematically search for an optimal set of parameters for a given dataset.
-    The most appropriate configuration is objectively identified by the Calinski-Harabasz index.
-    The package is developed at the [Institute of Medical Systems Biology of Ulm University](https://sysbio.uni-ulm.de).
+    person("Hans A.", "Kestler", email = "hans.kestler@uni-ulm.de",
+        role = c("cre"), comment = c(ORCID = "0000-0002-4759-5254")))
+Description: The geneticumap package searches for single-cell clustering
+    parameters by treating the Seurat preprocessing and clustering workflow
+    as an optimization problem. UMAP-based pipeline parameters for
+    single-cell RNA-seq data, such as resolution, PC count, and neighbor
+    count, evolve using an evolutionary algorithm to find an optimal
+    configuration for a given dataset.
+    The most appropriate configuration is objectively identified by the
+    Calinski-Harabasz index.
+    Packages such as bluster, scran, scater/scuttle, SC3, and clustree support
+    individual single-cell analysis steps. geneticUMAP uses a genetic algorithm
+    to jointly optimize six pipeline parameters, preserving PCA-derived clusters
+    in UMAP without requiring cell-type annotations.
+    comment = "This package is developed at the Institute of Medical Systems
+    Biology of Ulm University."
 License: MIT + file LICENSE
 Depends:
     R (>= 4.5.0)
@@ -22,22 +35,28 @@ Imports:
     BBmisc,
     checkmate,
     SeuratObject,
+    SummarizedExperiment,
+    S4Vectors,
     jsonlite,
     parallelMap,
     plotly,
     ggplot2,
+    rlang,
     parallelly
 Suggests:
     hdf5r,
     testthat (>= 3.0.0),
     knitr,
     rmarkdown,
-    htmlwidgets
+    htmlwidgets,
+    SingleCellExperiment,
+    BiocStyle
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
 VignetteBuilder: knitr
-biocViews: GeneExpression, SingleCell, Transcriptomics, Clustering, DimensionReduction, Preprocessing
+biocViews: GeneExpression, SingleCell, Transcriptomics, Clustering,
+    DimensionReduction, Preprocessing
 URL: https://github.com/sysbio-bioinf/geneticumap
 BugReports: https://github.com/sysbio-bioinf/geneticumap/issues
 Config/roxygen2/version: 8.1.1

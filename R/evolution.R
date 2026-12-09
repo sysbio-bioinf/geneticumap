@@ -68,27 +68,7 @@ check_numeric_mutator_arguments <- function(ind, lower, upper) {
 
 # mutation operator setup
 setup_mutator <- function(mutation_type, adapt_mutation_rate, n_dim) {
-    return(if (mutation_type == "fixedGauss") {
-        ecr::makeMutator(
-            function(ind, p = 1L, sdev = 0.05, lower, upper, ...) {
-                checkmate::assertNumber(p, lower = 0, finite = TRUE, na.ok =
-                    FALSE)
-                checkmate::assertNumber(sdev, lower = 0, finite = TRUE, na.ok
-                    = FALSE)
-
-                mutate.gauss(ind, p, sdev, lower, upper)
-            },
-            supported = "float")
-    } else if (mutation_type == "annealing") {
-        ecr::makeMutator(
-            function(ind, p = 1L, sdev = 0.05, n.iter = 1, lower, upper, ...) {
-                checkmate::assertNumber(p, lower = 0, finite = TRUE, na.ok =
-                    FALSE)
-
-                mutate.gauss(ind, p, sdev, lower, upper)
-            },
-            supported = "float")
-    } else if (mutation_type == "adaptive") {
+    return(if (mutation_type == "adaptive") {
         ecr::makeMutator(
             function(ind, p = 1L, sdev = 0.05, lower, upper, ...) {
                 check_numeric_mutator_arguments(ind, lower, upper)
@@ -114,6 +94,8 @@ setup_mutator <- function(mutation_type, adapt_mutation_rate, n_dim) {
                 return(c(params, mutation.rates))
             },
             supported = "float")
+    } else {
+        stop("Unsupported mutation type: ", mutation_type)
     })
 }
 
