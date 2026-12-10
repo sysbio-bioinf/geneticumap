@@ -130,7 +130,7 @@ run_evolution <- function(config, count_data) {
         log.pop = config$evolution$log$population, init.size = 1000L)
 
     gen.fun <- ecr::genReal
-    gen.pars <- list(n.dim = n.dim, lower = bounds$lower, upper = bounds$upper)
+    gen.pars <- list(n.dim = n_dim, lower = bounds$lower, upper = bounds$upper)
 
     population <- do.call(ecr::initPopulation, c(list(mu = config$evolution$mu,
         gen.fun = gen.fun, initial.solutions = initial_solutions), gen.pars))
