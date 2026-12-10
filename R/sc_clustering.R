@@ -1,9 +1,3 @@
-check_is_named_list_or_matrix <- function(count_data) {
-    checkmate::assert(checkmate::check_list(count_data, names = "unique"),
-        checkmate::check_class(count_data, "dgCMatrix"),
-        combine = "or", .var.name = "count_data")
-}
-
 select_cells <- function(seurat_obj, config) {
     seurat_meta <- seurat_obj[[]]
     keep_cells <- seurat_meta$nFeature_RNA > config$sc_clustering$
@@ -21,8 +15,6 @@ sc_clustering_pipeline <- function(count_data, config, params, return_markers
     prev_seurat_warn <- getOption("Seurat.warn.umap.uwot")
     # Disable Seurat warnings for UMAP
     options(Seurat.warn.umap.uwot = FALSE)
-
-    check_is_named_list_or_matrix(count_data)
 
     seurat_obj <- Seurat::CreateSeuratObject(counts = count_data, project =
         "geneticumap", min.cells = config$sc_clustering$quality_thresholds$

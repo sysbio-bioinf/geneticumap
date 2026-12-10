@@ -27,10 +27,7 @@ fitness_function <- function(function_selection, umap_coordinates,
     )
 
     if (is.null(umap_coors)) {
-        if (function_selection == "Calinski_Harabasz") {
-            return(-1e9)
-        }
-        return(Inf)
+        return(-1e9)
     }
 
     umap_matrix <- cbind(umap_coors$umap_1, umap_coors$umap_2)
@@ -38,13 +35,7 @@ fitness_function <- function(function_selection, umap_coordinates,
         function_selection))
 }
 
-fitness_function_is_minimize <- function(function_selection) {
-    if (function_selection == "Calinski_Harabasz") {
-        return(FALSE)
-    } else {
-        return(TRUE)
-    }
-}
+fitness_function_is_minimize <- FALSE
 
 # helper functions for mutation
 #' @exportS3Method NULL
@@ -57,28 +48,11 @@ mutate.gauss <- function(X, p = 1, sdev = 0.01, lower, upper) {
     pmin(pmax(lower, X), upper)
 }
 
-check_numeric_mutator_arguments <- function(ind, lower, upper) {
-    checkmate::assertNumeric(x = ind, min.len = 1L, any.missing = FALSE,
-        all.missing = FALSE)
-    checkmate::assertNumeric(x = lower, any.missing = FALSE, all.missing =
-        FALSE)
-    checkmate::assertNumeric(x = upper, any.missing = FALSE, all.missing =
-        FALSE)
-}
-
 # mutation operator setup
 setup_mutator <- function(mutation_type, adapt_mutation_rate, n_dim) {
     return(if (mutation_type == "adaptive") {
         ecr::makeMutator(
             function(ind, p = 1L, sdev = 0.05, lower, upper, ...) {
-                check_numeric_mutator_arguments(ind, lower, upper)
-                checkmate::assertNumber(p, lower = 0, finite = TRUE, na.ok =
-                    FALSE)
-                checkmate::assertNumber(sdev, lower = 0, finite = TRUE, na.ok
-                    = FALSE)
-                if (length(ind) %% 2 != 0) stop("Number of mutation rates
-                does not match number of parameters!")
-
                 n.parm <- n_dim / 2
                 params <- ind[seq_len(n.parm)]
                 mutation.rates <- ind[(n.parm + 1):length(ind)]
@@ -100,26 +74,18 @@ setup_mutator <- function(mutation_type, adapt_mutation_rate, n_dim) {
 }
 
 get_n_dim <- function(config) {
-    n_dim <- length(config$evolution$optimization_params)
-    if (config$evolution$mutation_type == "adaptive") {
-        n_dim <- 2L * length(config$evolution$optimization_params)
-    }
+    n_dim <- 2L * length(config$evolution$optimization_params)
     return(n_dim)
 }
 
 get_initial_solutions <- function(config) {
-    initial_solutions <- NULL
     if (config$evolution$init_default) {
         default_params <- unlist(config$sc_clustering$default, use.names =
             FALSE)
-        initial_solutions <- list(default_params)
-        if (config$evolution$mutation_type == "adaptive") {
-            default_mut_rates <- rep(0.1,
-                length(config$evolution$optimization_params))
-            initial_solutions <- list(c(default_params, default_mut_rates))
-        }
+        default_mut_rates <- rep(0.1,
+            length(config$evolution$optimization_params))
     }
-    return(initial_solutions)
+    return(list(c(default_params, default_mut_rates)))
 }
 
 get_bounds <- function(config) {
@@ -149,7 +115,7 @@ run_evolution <- function(config, count_data) {
     fitness_fun <- fitness_function_factory(
         function_selection = config$evolution$fitness_func,
         config = config, count_data = count_data)
-    minimize <- fitness_function_is_minimize(config$evolution$fitness_func)
+    minimize <- fitness_function_is_minimize
     initial_solutions <- get_initial_solutions(config)
     mutator <- setup_mutator(mutation_type = config$evolution$mutation_type,
         adapt_mutation_rate = config$evolution$adapt_mutation_rate,

@@ -4,7 +4,7 @@ optimization_params <- c("scale_factor", "nfeatures", "dimensionality",
 # data loading - format check
 # detect inherited object and read counts
 load_count_data <- function(se_object=NULL, data_dir=NULL, gene_column) {
-    if (!is.null(se_object) && inherits(se_object, "SummarizedExperiment")) {
+    if (!is.null(se_object)) {
         counts <- SummarizedExperiment::assay(se_object, "counts") 
     } else if (!is.null(data_dir)) {
         h5_file <- list.files(
@@ -22,14 +22,19 @@ load_count_data <- function(se_object=NULL, data_dir=NULL, gene_column) {
         } else {
             counts <- Seurat::Read10X(data.dir = data_dir, gene.column =
                 gene_column)
-        } 
+        }
 
         # replace underscores with dashes in the feature names
         rownames(counts) <- gsub("_", "-", rownames(counts))
-        return(counts)
     } else {
         stop("Either 'se_object' or 'data_dir' must be provided.")
     }
+
+    # Check data
+    checkmate::assert(checkmate::check_list(counts, names = "unique"),
+        checkmate::check_class(counts, "dgCMatrix"), combine = "or")
+
+    return(counts)
 }
 
 # checks for a successful write access in the given directory
@@ -42,15 +47,19 @@ check_write_permissions <- function(directory) {
 }
 
 # checks whether all parameters have valid data types and values
-check_parameter_validity <- function(se_object, gene_column, max_iterations, mu,
-    lambda, survival_strategy, probability_mutation, adapt_mutation_rate,
-    scale_factor_min, nfeatures_min, dimensionality_min, resolution_min,
-    umap_neighbors_min, umap_min_dist_min, scale_factor_max, nfeatures_max,
-    dimensionality_max, resolution_max, umap_neighbors_max, umap_min_dist_max,
-    num_processes, qc_nfeature_min, qc_nfeature_max, qc_percent_mt_max,
-    mt_gene_pattern, qc_gene_min_cells) {
+check_parameter_validity <- function(se_object, data_dir, gene_column,
+    max_iterations, mu, lambda, survival_strategy, probability_mutation,
+    adapt_mutation_rate, scale_factor_min, nfeatures_min, dimensionality_min,
+    resolution_min, umap_neighbors_min, umap_min_dist_min, scale_factor_max,
+    nfeatures_max, dimensionality_max, resolution_max, umap_neighbors_max,
+    umap_min_dist_max, num_processes, qc_nfeature_min, qc_nfeature_max,
+    qc_percent_mt_max, mt_gene_pattern, qc_gene_min_cells) {
     if (!is.null(se_object)) {
         checkmate::assert_class(se_object, "SummarizedExperiment")
+    } else if (!is.null(data_dir)) {
+        checkmate::assert_directory_exists(data_dir)
+    } else {
+        stop("Either 'se_object' or 'data_dir' must be provided.")
     }
     checkmate::assert_int(gene_column, lower = 1)
     checkmate::assert_int(max_iterations, lower = 1)
@@ -83,7 +92,7 @@ check_parameter_validity <- function(se_object, gene_column, max_iterations, mu,
         upper = 0.7)
 
     checkmate::assert_int(num_processes, lower = 1,
-        parallelly::availableCores())
+        upper = parallelly::availableCores())
 
     checkmate::assert_int(qc_nfeature_min, lower = 0)
     checkmate::assert_int(qc_nfeature_max, lower = qc_nfeature_min + 2)
@@ -153,16 +162,17 @@ create_config <- function(gene_column, max_iterations, mu, lambda,
             file_umap_plot_static = "umap-static.png")))
 }
 
-check_and_create_config <- function(se_object, gene_column, max_iterations, mu,
-    lambda, survival_strategy, probability_mutation, adapt_mutation_rate,
-    scale_factor_min, nfeatures_min, dimensionality_min, resolution_min,
-    umap_neighbors_min, umap_min_dist_min, scale_factor_max, nfeatures_max,
-    dimensionality_max, resolution_max, umap_neighbors_max, umap_min_dist_max,
-    num_processes, qc_nfeature_min, qc_nfeature_max, qc_percent_mt_max,
-    mt_gene_pattern, qc_gene_min_cells) {
-    check_parameter_validity(se_object, gene_column, max_iterations, mu, lambda,
-        survival_strategy, probability_mutation, adapt_mutation_rate,
-        scale_factor_min, nfeatures_min, dimensionality_min, resolution_min,
+check_and_create_config <- function(se_object, data_dir, gene_column,
+    max_iterations, mu, lambda, survival_strategy, probability_mutation,
+    adapt_mutation_rate, scale_factor_min, nfeatures_min, dimensionality_min,
+    resolution_min, umap_neighbors_min, umap_min_dist_min, scale_factor_max,
+    nfeatures_max, dimensionality_max, resolution_max, umap_neighbors_max,
+    umap_min_dist_max, num_processes, qc_nfeature_min, qc_nfeature_max,
+    qc_percent_mt_max, mt_gene_pattern, qc_gene_min_cells) {
+    check_parameter_validity(se_object, data_dir, gene_column, max_iterations,
+        mu, lambda, survival_strategy, probability_mutation,
+        adapt_mutation_rate, scale_factor_min, nfeatures_min,
+        dimensionality_min, resolution_min,
         umap_neighbors_min, umap_min_dist_min, scale_factor_max, nfeatures_max,
         dimensionality_max, resolution_max, umap_neighbors_max,
         umap_min_dist_max, num_processes, qc_nfeature_min, qc_nfeature_max,
@@ -180,14 +190,13 @@ check_and_create_config <- function(se_object, gene_column, max_iterations, mu,
 
 internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
     results_dir) {
-    count_data <- load_count_data(
-        se_object = se_object, data_dir = data_dir,
+    count_data <- load_count_data(se_object = se_object, data_dir = data_dir,
         gene_column = config$evolution$gene_column)
 
     # exchange data with socket workers
     parallelMap::parallelExport(objnames = c("get_umap_coords",
         "fitness_function", "sc_clustering_pipeline", "config",
-        "count_data", "check_is_named_list_or_matrix", "select_cells"))
+        "count_data", "select_cells"))
 
     evolution_result <- run_evolution(config, count_data)
     fitness_evolution <- do.call(rbind, lapply(
@@ -420,8 +429,8 @@ run_optimization <- function(data_dir = NULL, se_object = NULL,
     qc_percent_mt_max = 5, mt_gene_pattern = "^MT-", qc_gene_min_cells = 3,
     num_processes = min(lambda, parallelly::availableCores())) {
 
-    config <- check_and_create_config(se_object, gene_column, max_iterations,
-        mu, lambda, survival_strategy, probability_mutation,
+    config <- check_and_create_config(se_object, data_dir, gene_column,
+        max_iterations, mu, lambda, survival_strategy, probability_mutation,
         adapt_mutation_rate, scale_factor_min, nfeatures_min,
         dimensionality_min, resolution_min, umap_neighbors_min,
         umap_min_dist_min, scale_factor_max, nfeatures_max, dimensionality_max,
