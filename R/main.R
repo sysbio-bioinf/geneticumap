@@ -56,11 +56,14 @@ check_parameter_validity <- function(se_object, data_dir, gene_column,
     qc_percent_mt_max, mt_gene_pattern, qc_gene_min_cells) {
     if (!is.null(se_object)) {
         checkmate::assert_class(se_object, "SummarizedExperiment")
+        if (!"counts" %in% SummarizedExperiment::assayNames(se_object))
+            stop("'se_object' must contain a 'counts' assay", call. = FALSE)
     } else if (!is.null(data_dir)) {
         checkmate::assert_directory_exists(data_dir)
     } else {
         stop("Either 'se_object' or 'data_dir' must be provided.")
     }
+
     checkmate::assert_int(gene_column, lower = 1)
     checkmate::assert_int(max_iterations, lower = 1)
     checkmate::assert_int(mu, lower = 1)
@@ -68,25 +71,19 @@ check_parameter_validity <- function(se_object, data_dir, gene_column,
     checkmate::assert_choice(survival_strategy, c("plus", "comma"))
     checkmate::assert_number(probability_mutation, lower = 0, upper = 1)
     checkmate::assert_number(adapt_mutation_rate, lower = 0, upper = 1)
-
     checkmate::assert_number(scale_factor_min, lower = 1000)
     checkmate::assert_number(scale_factor_max, lower = scale_factor_min,
         upper = 50000)
-
     checkmate::assert_number(nfeatures_min, lower = 500)
     checkmate::assert_number(nfeatures_max, lower = nfeatures_min, upper = 5000)
-
     checkmate::assert_number(dimensionality_min, lower = 5)
     checkmate::assert_number(dimensionality_max, lower = dimensionality_min,
         upper = 50)
-
     checkmate::assert_number(resolution_min, lower = 0.1)
     checkmate::assert_number(resolution_max, lower = resolution_min, upper = 2)
-
     checkmate::assert_number(umap_neighbors_min, lower = 5)
     checkmate::assert_number(umap_neighbors_max, lower = umap_neighbors_min,
         upper = 50)
-
     checkmate::assert_number(umap_min_dist_min, lower = 0.01)
     checkmate::assert_number(umap_min_dist_max, lower = umap_min_dist_min,
         upper = 0.7)
