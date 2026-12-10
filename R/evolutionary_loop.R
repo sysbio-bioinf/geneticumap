@@ -64,50 +64,6 @@ create_next_generation <- function(iter, control, previous_gen, lower, upper,
     return(next_gen)
 }
 
-evolution_loop <- function(fitness.fun, fitness.fun.name, minimize = NULL,
-    n.objectives = 1L, n.dim = NULL, lower = NULL, upper = NULL, representation,
-    mu, lambda, p.mut = 0.3, survival.strategy = "plus", n.elite = 0L,
-    log.stats = NULL, log.pop = FALSE, monitor = NULL, initial.solutions = NULL,
-    parent.selector = NULL, survival.selector = NULL, mutator = NULL,
-    max.iter = 100L) {
-    log_stats_list <- create_logging_setup(log.stats, fitness.fun.name,
-        minimize)
-    control <- create_ecr_control(fitness.fun, minimize, n.objectives,
-        representation, mutator, parent.selector, survival.selector)
-    log <- ecr::initLogger(control, log.stats = log_stats_list,
-        log.pop = log.pop, init.size = 1000L)
-
-    gen.fun <- ecr::genReal
-    gen.pars <- list(n.dim = n.dim, lower = lower, upper = upper)
-
-    population <- initial.solutions
-    population <- do.call(ecr::initPopulation, c(list(mu = mu, gen.fun =
-    gen.fun, initial.solutions = initial.solutions), gen.pars))
-    fitness <- ecr::evaluateFitness(control, population)
-
-    for (i in seq_along(population)) {
-        attr(population[[i]], "fitness") <- fitness[, i]
-    }
-
-    ecr::updateLogger(log, population, fitness = fitness, n.evals = mu)
-
-    previous_gen <- list(population = population, fitness = fitness)
-
-    for (iter in seq_len(max.iter)) {
-        next_gen <- create_next_generation(iter, control, previous_gen, lower,
-            upper, lambda, p.mut, survival.strategy, n.elite)
-
-        ecr::updateLogger(log, next_gen$population, next_gen$fitness,
-            n.evals = lambda)
-        if (is.function(monitor)) monitor()
-
-        previous_gen <- next_gen
-
-        message("Finished iteration ", iter, " of ", max.iter)
-    }
-    return(make_ecr_result(control, log, next_gen$population, next_gen$fitness))
-}
-
 make_ecr_result <- function(control, log, population, fitness) {
     # Single-objective result object
     return(BBmisc::makeS3Obj(

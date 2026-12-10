@@ -146,31 +146,53 @@ get_bounds <- function(config) {
 run_evolution <- function(config, count_data) {
     bounds <- get_bounds(config)
     n_dim <- get_n_dim(config)
+    fitness_fun <- fitness_function_factory(
+        function_selection = config$evolution$fitness_func,
+        config = config, count_data = count_data)
+    minimize <- fitness_function_is_minimize(config$evolution$fitness_func)
+    initial_solutions <- get_initial_solutions(config)
+    mutator <- setup_mutator(mutation_type = config$evolution$mutation_type,
+        adapt_mutation_rate = config$evolution$adapt_mutation_rate,
+        n_dim = n_dim)
 
-    return(evolution_loop(
-        fitness.fun = fitness_function_factory(
-            function_selection = config$evolution$fitness_func,
-            config = config, count_data = count_data
-        ),
-        fitness.fun.name = config$evolution$fitness_func,
-        minimize = fitness_function_is_minimize(config$evolution$fitness_func),
-        n.objectives = 1L,
-        representation = "float",
-        n.dim = n_dim,
-        lower = bounds$lower, upper = bounds$upper,
-        mu = config$evolution$mu,
-        lambda = config$evolution$lambda,
-        survival.strategy = config$evolution$survival_strategy,
-        initial.solutions = get_initial_solutions(config),
-        max.iter = config$evolution$max_iterations,
-        mutator = setup_mutator(mutation_type = config$evolution$mutation_type,
-            adapt_mutation_rate = config$evolution$adapt_mutation_rate, n_dim
-                = n_dim),
-        parent.selector = ecr::selTournament,
-        survival.selector = ecr::selGreedy,
-        log.stats = config$evolution$log$stats,
-        log.pop = config$evolution$log$population
-    ))
+    log_stats_list <- create_logging_setup(config$evolution$log$stats,
+        config$evolution$fitness_func, minimize)
+    control <- create_ecr_control(fitness_fun, minimize, n.objectives = 1,
+        representation = "float", mutator, parent.selector = ecr::selTournament,
+        survival.selector = ecr::selGreedy)
+    log <- ecr::initLogger(control, log.stats = log_stats_list,
+        log.pop = config$evolution$log$population, init.size = 1000L)
+
+    gen.fun <- ecr::genReal
+    gen.pars <- list(n.dim = n.dim, lower = bounds$lower, upper = bounds$upper)
+
+    population <- do.call(ecr::initPopulation, c(list(mu = config$evolution$mu,
+        gen.fun = gen.fun, initial.solutions = initial_solutions), gen.pars))
+    fitness <- ecr::evaluateFitness(control, population)
+
+    for (i in seq_along(population)) {
+        attr(population[[i]], "fitness") <- fitness[, i]
+    }
+
+    ecr::updateLogger(log, population, fitness = fitness, n.evals = mu)
+
+    previous_gen <- list(population = population, fitness = fitness)
+
+    for (iter in seq_len(config$evolution$max_iterations)) {
+        next_gen <- create_next_generation(iter, control, previous_gen, lower,
+            upper, config$evolution$lambda,
+            p.mut = config$evolution$probability_mutation,
+            config$evolution$survival_strategy, n.elite = 0L)
+
+        ecr::updateLogger(log, next_gen$population, next_gen$fitness,
+            n.evals = config$evolution$lambda)
+
+        previous_gen <- next_gen
+
+        message("Finished iteration ", iter, " of ",
+            config$evolution$max_iterations)
+    }
+    return(make_ecr_result(control, log, next_gen$population, next_gen$fitness))
 }
 
 extract_best_candidate <- function(count_data, res, config) {
