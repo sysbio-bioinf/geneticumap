@@ -42,13 +42,16 @@ check_write_permissions <- function(directory) {
 }
 
 # checks whether all parameters have valid data types and values
-check_parameter_validity <- function(gene_column, max_iterations, mu, lambda,
-    survival_strategy, probability_mutation, adapt_mutation_rate,
+check_parameter_validity <- function(se_object, gene_column, max_iterations, mu,
+    lambda, survival_strategy, probability_mutation, adapt_mutation_rate,
     scale_factor_min, nfeatures_min, dimensionality_min, resolution_min,
     umap_neighbors_min, umap_min_dist_min, scale_factor_max, nfeatures_max,
     dimensionality_max, resolution_max, umap_neighbors_max, umap_min_dist_max,
     num_processes, qc_nfeature_min, qc_nfeature_max, qc_percent_mt_max,
     mt_gene_pattern, qc_gene_min_cells) {
+    if (!is.null(se_object)) {
+        checkmate::assert_class(se_object, "SummarizedExperiment")
+    }
     checkmate::assert_int(gene_column, lower = 1)
     checkmate::assert_int(max_iterations, lower = 1)
     checkmate::assert_int(mu, lower = 1)
@@ -148,6 +151,31 @@ create_config <- function(gene_column, max_iterations, mu, lambda,
             file_umap_plot = "umap-static-default-seurat.png",
             file_umap_plot_interactive = "umap-interactive.html",
             file_umap_plot_static = "umap-static.png")))
+}
+
+check_and_create_config <- function(se_object, gene_column, max_iterations, mu,
+    lambda, survival_strategy, probability_mutation, adapt_mutation_rate,
+    scale_factor_min, nfeatures_min, dimensionality_min, resolution_min,
+    umap_neighbors_min, umap_min_dist_min, scale_factor_max, nfeatures_max,
+    dimensionality_max, resolution_max, umap_neighbors_max, umap_min_dist_max,
+    num_processes, qc_nfeature_min, qc_nfeature_max, qc_percent_mt_max,
+    mt_gene_pattern, qc_gene_min_cells) {
+    check_parameter_validity(se_object, gene_column, max_iterations, mu, lambda,
+        survival_strategy, probability_mutation, adapt_mutation_rate,
+        scale_factor_min, nfeatures_min, dimensionality_min, resolution_min,
+        umap_neighbors_min, umap_min_dist_min, scale_factor_max, nfeatures_max,
+        dimensionality_max, resolution_max, umap_neighbors_max,
+        umap_min_dist_max, num_processes, qc_nfeature_min, qc_nfeature_max,
+        qc_percent_mt_max, mt_gene_pattern, qc_gene_min_cells)
+
+    config <- create_config(gene_column, max_iterations, mu, lambda,
+        survival_strategy, probability_mutation, adapt_mutation_rate,
+        scale_factor_min, nfeatures_min, dimensionality_min, resolution_min,
+        umap_neighbors_min, umap_min_dist_min, scale_factor_max, nfeatures_max,
+        dimensionality_max, resolution_max, umap_neighbors_max,
+        umap_min_dist_max, qc_nfeature_min, qc_nfeature_max,
+        qc_percent_mt_max, mt_gene_pattern, qc_gene_min_cells)
+    return(config)
 }
 
 internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
@@ -381,38 +409,27 @@ internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
 #' run_optimization(data_dir = data_dir, results_dir = results_dir_2,
 #'     dimensionality_min = 6, dimensionality_max = 6,
 #'     num_processes = 1, max_iterations = 2)
-run_optimization <- function(data_dir=NULL, se_object=NULL,
-    results_dir=NULL, gene_column = 1,
-    max_iterations = 10, mu = 5, lambda = 10,
-    survival_strategy = "plus", probability_mutation = 0.3,
+run_optimization <- function(data_dir = NULL, se_object = NULL,
+    results_dir = NULL, gene_column = 1, max_iterations = 10, mu = 5,
+    lambda = 10, survival_strategy = "plus", probability_mutation = 0.3,
     adapt_mutation_rate = 0.7, scale_factor_min = 1000, nfeatures_min = 500,
     dimensionality_min = 5, resolution_min = 0.1, umap_neighbors_min = 5,
     umap_min_dist_min = 0.01, scale_factor_max = 50000, nfeatures_max = 5000,
     dimensionality_max = 50, resolution_max = 2, umap_neighbors_max = 50,
-    umap_min_dist_max = 0.7,
-    num_processes = min(lambda, parallelly::availableCores()),
-    qc_nfeature_min = 200, qc_nfeature_max = 2500,
-    qc_percent_mt_max = 5, mt_gene_pattern = "^MT-",
-    qc_gene_min_cells = 3) {
-    check_parameter_validity(gene_column, max_iterations, mu, lambda,
-        survival_strategy, probability_mutation, adapt_mutation_rate,
-        scale_factor_min, nfeatures_min, dimensionality_min, resolution_min,
-        umap_neighbors_min, umap_min_dist_min, scale_factor_max, nfeatures_max,
-        dimensionality_max, resolution_max, umap_neighbors_max,
-        umap_min_dist_max, num_processes, qc_nfeature_min, qc_nfeature_max,
-        qc_percent_mt_max, mt_gene_pattern, qc_gene_min_cells)
+    umap_min_dist_max = 0.7, qc_nfeature_min = 200, qc_nfeature_max = 2500,
+    qc_percent_mt_max = 5, mt_gene_pattern = "^MT-", qc_gene_min_cells = 3,
+    num_processes = min(lambda, parallelly::availableCores())) {
 
-    is_bioconductor_input <- inherits(se_object, "SummarizedExperiment")
+    config <- check_and_create_config(se_object, gene_column, max_iterations,
+        mu, lambda, survival_strategy, probability_mutation,
+        adapt_mutation_rate, scale_factor_min, nfeatures_min,
+        dimensionality_min, resolution_min, umap_neighbors_min,
+        umap_min_dist_min, scale_factor_max, nfeatures_max, dimensionality_max,
+        resolution_max, umap_neighbors_max, umap_min_dist_max, num_processes,
+        qc_nfeature_min, qc_nfeature_max, qc_percent_mt_max, mt_gene_pattern,
+        qc_gene_min_cells)
 
     message("Initializing optimization...")
-
-    config <- create_config(gene_column, max_iterations, mu, lambda,
-        survival_strategy, probability_mutation, adapt_mutation_rate,
-        scale_factor_min, nfeatures_min, dimensionality_min, resolution_min,
-        umap_neighbors_min, umap_min_dist_min, scale_factor_max, nfeatures_max,
-        dimensionality_max, resolution_max, umap_neighbors_max,
-        umap_min_dist_max, qc_nfeature_min, qc_nfeature_max,
-        qc_percent_mt_max, mt_gene_pattern, qc_gene_min_cells)
 
     if (!is.null(results_dir)) {
         if (!dir.exists(results_dir)) {
@@ -433,17 +450,12 @@ run_optimization <- function(data_dir=NULL, se_object=NULL,
         config = config, se_object = se_object, data_dir = data_dir,
         results_dir = results_dir)
 
-    # stop socket workers
-    parallelMap::parallelStop()
+    parallelMap::parallelStop()  # stop socket workers
 
-    if (is_bioconductor_input) {
-        result_sce <- Seurat::as.SingleCellExperiment(result$seurat)
-        S4Vectors::metadata(result_sce)$geneticumap <- list(
-            parameters = result$parameters,
-            fitness_evolution = result$fitness_evolution)
-        # Return an SCE object for SummarizedExperiment input.
-        return(result_sce)
-    }
-
-    return(result) # return parameters and Seurat object for file-path input
+    # Return result
+    result_sce <- Seurat::as.SingleCellExperiment(result$seurat)
+    S4Vectors::metadata(result_sce)$geneticumap <- list(
+        parameters = result$parameters,
+        fitness_evolution = result$fitness_evolution)
+    return(result_sce)
 }
