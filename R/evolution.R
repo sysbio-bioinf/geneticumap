@@ -140,13 +140,14 @@ run_evolution <- function(config, count_data) {
         attr(population[[i]], "fitness") <- fitness[, i]
     }
 
-    ecr::updateLogger(log, population, fitness = fitness, n.evals = mu)
+    ecr::updateLogger(log, population, fitness = fitness,
+        n.evals = config$evolution$mu)
 
     previous_gen <- list(population = population, fitness = fitness)
 
     for (iter in seq_len(config$evolution$max_iterations)) {
-        next_gen <- create_next_generation(iter, control, previous_gen, lower,
-            upper, config$evolution$lambda,
+        next_gen <- create_next_generation(iter, control, previous_gen,
+            bounds$lower, bounds$upper, config$evolution$lambda,
             p.mut = config$evolution$probability_mutation,
             config$evolution$survival_strategy, n.elite = 0L)
 
