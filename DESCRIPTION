@@ -36,6 +36,7 @@ Imports:
     checkmate,
     SeuratObject,
     SummarizedExperiment,
+    SingleCellExperiment,
     S4Vectors,
     jsonlite,
     parallelMap,
@@ -49,7 +50,6 @@ Suggests:
     knitr,
     rmarkdown,
     htmlwidgets,
-    SingleCellExperiment,
     BiocStyle
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)

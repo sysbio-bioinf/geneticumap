@@ -71,7 +71,6 @@ check_umap_min_dist_in_range <- function(scale_factor, min = 0.01, max = 0.7) {
 # run full evolution with default parameters
 test_that("Evolution runs successfully (single-threaded)", {
     testthat::skip_if_not_installed("hdf5r")
-    testthat::skip_if_not_installed("SingleCellExperiment")
 
     results_dir <- prepare_test_directory()
     data_dir <- system.file("extdata", "testdata", package="geneticumap")
@@ -133,7 +132,7 @@ test_that("Evolution runs with fix parameter (with socket workers)", {
     fix_dimensionality <- 6
     default_dimensionality <- 10
     tryCatch({
-        result <- run_optimization(
+        result_sce <- run_optimization(
             data_dir = data_dir, results_dir = results_dir,
             dimensionality_min = fix_dimensionality,
             dimensionality_max = fix_dimensionality, mu = 2, lambda = 4,
@@ -141,8 +140,10 @@ test_that("Evolution runs with fix parameter (with socket workers)", {
             qc_percent_mt_max = 7, mt_gene_pattern = "^MT-",
             qc_gene_min_cells = 5
         )
-        result_params <- result$parameters
-        expect_s4_class(result$seurat, "Seurat")
+        expect_s4_class(result_sce, "SingleCellExperiment")
+        expect_true("UMAP" %in%
+            SingleCellExperiment::reducedDimNames(result_sce))
+        result_params <- S4Vectors::metadata(result_sce)$geneticumap$parameters
 
         # check optimized parameters are in expected ranges
         check_scale_factor_in_range(result_params$scale_factor)
