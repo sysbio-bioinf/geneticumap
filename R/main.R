@@ -103,8 +103,8 @@ create_sc_clustering_config <- function(scale_factor, nfeatures,
 }
 
 # creates a configuration as named vector with the given values
-create_config <- function(results_dir, gene_column, max_iterations, mu,
-    lambda, survival_strategy, probability_mutation, adapt_mutation_rate,
+create_config <- function(gene_column, max_iterations, mu, lambda,
+    survival_strategy, probability_mutation, adapt_mutation_rate,
     scale_factor_min, nfeatures_min, dimensionality_min, resolution_min,
     umap_neighbors_min, umap_min_dist_min, scale_factor_max, nfeatures_max,
     dimensionality_max, resolution_max, umap_neighbors_max, umap_min_dist_max,
@@ -141,14 +141,12 @@ create_config <- function(results_dir, gene_column, max_iterations, mu,
                 gene_min_cells = qc_gene_min_cells)),
         
         results = list(
-            dir_name = results_dir,
             file_scatter_fitness = "scatter-fitness.png",
             file_seurat_params = "seurat-params.json",
             file_umap_coordinates = "umap-coordinates.tsv",
             file_cluster_identities = "cluster-identities.tsv",
             file_umap_plot = "umap-static-default-seurat.png",
             file_umap_plot_interactive = "umap-interactive.html",
-            dir_umap_plot_interactive = "umap-interactive_files",
             file_umap_plot_static = "umap-static.png")))
 }
 
@@ -408,8 +406,8 @@ run_optimization <- function(data_dir=NULL, se_object=NULL,
 
     message("Initializing optimization...")
 
-    config <- create_config(results_dir, gene_column, max_iterations, mu,
-        lambda, survival_strategy, probability_mutation, adapt_mutation_rate,
+    config <- create_config(gene_column, max_iterations, mu, lambda,
+        survival_strategy, probability_mutation, adapt_mutation_rate,
         scale_factor_min, nfeatures_min, dimensionality_min, resolution_min,
         umap_neighbors_min, umap_min_dist_min, scale_factor_max, nfeatures_max,
         dimensionality_max, resolution_max, umap_neighbors_max,
