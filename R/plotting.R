@@ -1,5 +1,11 @@
 #' @importFrom rlang .data
 
+# saves a ggplot in the common output size of the package
+save_plot <- function(plot, filename) {
+    ggplot2::ggsave(filename = filename, plot = plot, width = 210,
+        height = 170, units = "mm", dpi = 600)
+}
+
 plot_umap <- function(count_data, config, ind, filename, ...) {
     ind <- as.list(ind)
     names(ind) <- config$evolution$optimization_params
@@ -8,62 +14,48 @@ plot_umap <- function(count_data, config, ind, filename, ...) {
         ggplot2::scale_color_discrete(name = "Cluster", labels = function(x)
             paste("Cluster", x)) +
         ggplot2::theme(plot.margin = ggplot2::margin(5, 5, 0, 5))
-    ggplot2::ggsave(filename = filename, plot = umap_plot, width = 210,
-        height = 170, units = "mm", dpi = 600)
+    save_plot(umap_plot, filename)
+}
+
+# hover text per cluster: its top 20 marker genes, five per line
+marker_hover_text <- function(markers) {
+    vapply(split(markers, as.character(markers$cluster)), \(df) {
+        genes <- utils::head(df$gene[order(df$avg_log2FC,
+            decreasing = TRUE)], 20)
+        lines <- vapply(split(genes, (seq_along(genes) - 1) %/% 5),
+            paste, character(1), collapse = ", ")
+        paste0("Cluster: ", df$cluster[1], "<br>Top 20 markers:<br>",
+            paste(lines, collapse = "<br>"))
+    }, character(1))
 }
 
 plot_interactive_umap_from_res <- function(output_file_html,
     output_file_static, res) {
-    # extract coordinates, cluster idents and markers from results object
-    umap <- data.frame(cell_id = rownames(res$best.umap), res$best.umap,
-        cluster = as.character(res$best.clusters[rownames(res$best.umap)]),
-        check.names = FALSE)
-    # ensure legend orders clusters numerically rather than alphabetically
-    cluster_ids <- sort(unique(as.integer(umap$cluster)))
+    umap <- data.frame(res$best.umap,
+        cluster = as.character(res$best.clusters[rownames(res$best.umap)]))
+    # order clusters numerically rather than alphabetically in the legend
+    cluster_ids <- as.character(sort(unique(as.integer(umap$cluster))))
     cluster_labels <- paste("Cluster", cluster_ids)
-    cluster_colors <- stats::setNames(grDevices::hcl.colors(length
-        (cluster_ids), palette = "Dynamic"), cluster_labels)
-    umap$cluster_label <- factor(paste("Cluster", umap$cluster), levels =
-        cluster_labels)
-    markers <- res$best.markers
-    if (is.null(markers) || nrow(markers) == 0L) {
-        p <- plotly::plot_ly(umap, x = ~umap_1, y = ~umap_2,
-            type = "scattergl", mode = "markers", color = ~cluster_label,
-            colors = unname(cluster_colors))
-    } else {
-        if (is.null(markers$gene)) markers$gene <- rownames(markers)
+    cluster_colors <- stats::setNames(grDevices::hcl.colors(
+        length(cluster_ids), palette = "Dynamic"), cluster_ids)
+    umap$cluster_label <- factor(paste("Cluster", umap$cluster),
+        levels = cluster_labels)
 
-        # design hover text
-        top20 <- lapply(split(markers, as.character(markers$cluster)),
-            \(df) utils::head(df$gene[order(df$avg_log2FC,
-                decreasing = TRUE)], 20))
-        hover <- stats::setNames(vapply(names(top20), \(cl) {
-            genes <- top20[[cl]]
-            gene_text <- paste(vapply(seq(1, length(genes), 5),
-                \(i) paste(genes[i:min(i + 4, length(genes))],
-                    collapse = ", "), FUN.VALUE = character(1)),
-                collapse = "<br>")
-            paste0("Cluster: ", cl, "<br>Top 20 markers:<br>", gene_text)
-        }, character(1)), names(top20))
-
-        p <- plotly::plot_ly(umap, x = ~umap_1, y = ~umap_2,
-            type = "scattergl", mode = "markers", color = ~cluster_label,
-            colors = unname(cluster_colors), text = ~hover[cluster],
-            hoverinfo = "text")
+    umap$hover <- as.character(umap$cluster_label)
+    if (NROW(res$best.markers) > 0L) {
+        umap$hover <- marker_hover_text(res$best.markers)[umap$cluster]
     }
-    htmlwidgets::saveWidget(p, output_file_html, selfcontained = TRUE, libdir
-        = NULL)
-    static_colors <- stats::setNames(unname(cluster_colors), as.character
-        (cluster_ids))
-    reductions <- SeuratObject::Reductions(res$best.seurat)
-    umap_reduction <- reductions[tolower(reductions) == "umap"][1]
-    umap_plot <- Seurat::DimPlot(res$best.seurat, reduction = umap_reduction) +
-        ggplot2::scale_color_manual(name = "Cluster", values = static_colors,
-            breaks = names(static_colors), labels = cluster_labels, drop = FALSE
-        ) +
+
+    p <- plotly::plot_ly(umap, x = ~umap_1, y = ~umap_2, type = "scattergl",
+        mode = "markers", color = ~cluster_label,
+        colors = unname(cluster_colors), text = ~hover, hoverinfo = "text")
+    htmlwidgets::saveWidget(p, output_file_html, selfcontained = TRUE)
+
+    umap_plot <- Seurat::DimPlot(res$best.seurat, reduction = "umap") +
+        ggplot2::scale_color_manual(name = "Cluster", values = cluster_colors,
+            labels = cluster_labels, drop = FALSE) +
         ggplot2::theme(plot.margin = ggplot2::margin(5, 5, 0, 5))
-    ggplot2::ggsave(filename = output_file_static, plot = umap_plot, width =
-                    210, height = 170, units = "mm", dpi = 600)
+    save_plot(umap_plot, output_file_static)
     invisible(p)
 }
 
@@ -84,8 +76,7 @@ scatter_singledim <- function(ecr_result, file_name, ymax, default_chi) {
         .data[["Generation"]], y = .data[["Fitness"]])) +
         ggplot2::coord_cartesian(ylim = c(0, ymax)) +
         ggplot2::geom_point(size = 0.3)
-    ggplot2::ggsave(filename = file_name, plot = scatter_plot, width = 210,
-        height = 170, units = "mm", dpi = 600)
+    save_plot(scatter_plot, file_name)
 }
 
 calc_default_chi <- function(fitness_fun, config) {

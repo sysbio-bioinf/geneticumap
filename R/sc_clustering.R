@@ -11,21 +11,17 @@ select_cells <- function(seurat_obj, config) {
 
 sc_clustering_pipeline <- function(count_data, config, params, return_markers
     = FALSE) {
-    # Store previous Seurat warnings setting
     prev_seurat_warn <- getOption("Seurat.warn.umap.uwot")
-    # Disable Seurat warnings for UMAP
     options(Seurat.warn.umap.uwot = FALSE)
 
     seurat_obj <- Seurat::CreateSeuratObject(counts = count_data, project =
         "geneticumap", min.cells = config$sc_clustering$quality_thresholds$
         gene_min_cells, min.features = config$sc_clustering$
         quality_thresholds$nFeature_RNA_min)
-
     # quality control and cell selection
     seurat_obj[["percent_mt"]] <- Seurat::PercentageFeatureSet(seurat_obj,
         pattern = config$sc_clustering$quality_thresholds$mt_gene_pattern)
     seurat_obj <- select_cells(seurat_obj, config)
-
     # round integer-valued parameters (optimizer works with continuous floats)
     params$nfeatures <- round(params$nfeatures)
     params$dimensionality <- round(params$dimensionality)
@@ -56,12 +52,10 @@ sc_clustering_pipeline <- function(count_data, config, params, return_markers
         seq_len(params$dimensionality), n.neighbors = params$umap_neighbors,
         min.dist = params$umap_min_dist, verbose = FALSE)
 
-    # Enable Seurat warnings for UMAP again
     options(Seurat.warn.umap.uwot = prev_seurat_warn)
 
     if (return_markers) { # Compute markers if requested
         data_obj.markers <- Seurat::FindAllMarkers(seurat_obj, only.pos = TRUE)
-        return(list(data_obj = seurat_obj, markers = data_obj.markers))
-    }
+        return(list(data_obj = seurat_obj, markers = data_obj.markers))}
     return(seurat_obj)
 }
