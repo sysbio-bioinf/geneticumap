@@ -13,6 +13,7 @@ sc_clustering_pipeline <- function(count_data, config, params, return_markers
     = FALSE) {
     prev_seurat_warn <- getOption("Seurat.warn.umap.uwot")
     options(Seurat.warn.umap.uwot = FALSE)
+    on.exit(options(Seurat.warn.umap.uwot = prev_seurat_warn), add = TRUE)
 
     seurat_obj <- Seurat::CreateSeuratObject(counts = count_data, project =
         "geneticumap", min.cells = config$sc_clustering$quality_thresholds$
