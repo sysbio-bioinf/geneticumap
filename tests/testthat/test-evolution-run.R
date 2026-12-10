@@ -113,11 +113,11 @@ test_that("Parameter checks fail as expected", {
     # survival_strategy not in possible choices
     expect_error({
         run_optimization(data_dir = data_dir, survival_strategy = "Something")
-    }, "") #TODO match expected error msg
+    }, "Assertion on 'survival_strategy' failed.*")
     # dimensionality out of range (<50)
     expect_error({
         run_optimization(data_dir = data_dir, dimensionality_max = 100)
-    }, "") #TODO match expected error msg
+    }, "Assertion on 'dimensionality_max' failed.*")
 })
 
 # set one optimized parameter to a fix value by setting _min = _max and
