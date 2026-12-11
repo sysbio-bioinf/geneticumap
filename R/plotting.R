@@ -46,6 +46,9 @@ marker_hover_text <- function(markers) {
 #'   to be saved. Hovering a cell in the interactive plot shows the top 20
 #'   marker genes of its cluster, taken from
 #'   `S4Vectors::metadata(result)$geneticumap$markers`.
+#'   The file is self-contained if pandoc is available. Otherwise, a warning
+#'   is given and its JavaScript dependencies are saved to a folder
+#'   `<name>_files` next to it.
 #' @param file_static Optional path of the image file for the static plot
 #'   to be saved. The file extension sets the format.
 #'
@@ -111,9 +114,7 @@ plot_umap_files <- function(umap, clusters, markers, seurat, file_html,
     p <- plotly::plot_ly(umap, x = ~umap_1, y = ~umap_2, type = "scattergl",
         mode = "markers", color = ~cluster_label,
         colors = unname(cluster_colors), text = ~hover, hoverinfo = "text")
-    if (!is.null(file_html)) {
-        htmlwidgets::saveWidget(p, file_html, selfcontained = TRUE)
-    }
+    if (!is.null(file_html)) save_widget(p, file_html)
 
     # the reduction is "umap" from Seurat and "UMAP" after as.Seurat(sce)
     reduction <- grep("^umap$", SeuratObject::Reductions(seurat),
@@ -210,4 +211,19 @@ plot_fitness_from_evolution <- function(fitness_fun, config, output_file,
     fitness <- fitness_table(res)
     ymax <- max(c(fitness$fitness, default_fitness), na.rm = TRUE) * 1.05
     plot_fitness(fitness, file = output_file, ymax = ymax)
+}
+
+# saves an htmlwidget to an HTML file
+# self-contained files need pandoc, so without pandoc the dependencies are
+# saved to a folder next to the file
+save_widget <- function(widget, file) {
+    selfcontained <- requireNamespace("rmarkdown", quietly = TRUE) &&
+        rmarkdown::pandoc_available()
+    if (!selfcontained) {
+        warning("pandoc is not available, so '", file, "' is not ",
+            "self-contained: its dependencies are saved to '",
+            sub("\\.[^.]*$", "", basename(file)), "_files'",
+            call. = FALSE)
+    }
+    htmlwidgets::saveWidget(widget, file, selfcontained = selfcontained)
 }

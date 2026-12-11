@@ -15,7 +15,10 @@ metadata are plotted.}
 \item{file_html}{Optional path of the HTML file for the interactive plot
 to be saved. Hovering a cell in the interactive plot shows the top 20
 marker genes of its cluster, taken from
-\code{S4Vectors::metadata(result)$geneticumap$markers}.}
+\code{S4Vectors::metadata(result)$geneticumap$markers}.
+The file is self-contained if pandoc is available. Otherwise, a warning
+is given and its JavaScript dependencies are saved to a folder
+\verb{<name>_files} next to it.}
 
 \item{file_static}{Optional path of the image file for the static plot
 to be saved. The file extension sets the format.}
