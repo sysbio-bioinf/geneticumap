@@ -230,7 +230,8 @@ internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
 #'
 #' The core idea is:
 #'
-#' 1. (Optionally) Load the 10X or h5 single-cell dataset.
+#' 1. Load the single-cell dataset from a `SummarizedExperiment`, a 10X
+#' Genomics directory or an h5 file.
 #' 2. Run a fixed Seurat workflow with a small set of tunable parameters.
 #' 3. Extract UMAP coordinates and cluster identities.
 #' 4. Score the resulting clustering with the Calinski-Harabasz index.
@@ -253,13 +254,15 @@ internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
 #' can be set with the `[parameter]_min` and `[parameter]_max` function
 #' parameters.
 #' If `[parameter]_min = [parameter]_max`, the parameter does not evolve.
-#' Note that the default parameters are always evaluated nonetheless.
+#' The default parameter set is always evaluated as part of the initial
+#' population, even if some of its values lie outside the given bounds.
+#' If it scores best, it is returned as the result.
 #' The default parameter values are based on the [Seurat PBMC 3K tutorial](
 #' https://satijalab.org/seurat/articles/pbmc3k_tutorial).
 #' Although all six parameters are numerically encoded as floating-point
-#' values during optimization, some are interpreted as integers later:
-#' `dimensionality` is rounded before use and `nfeatures` and
-#' `umap_neighbors` for analysis views.
+#' values during optimization, `nfeatures`, `dimensionality` and
+#' `umap_neighbors` are rounded to integers before they are used in the
+#' Seurat pipeline.
 #'
 #' @section Evolution Configuration:
 #'
@@ -268,14 +271,17 @@ internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
 #'
 #' - which parameters are fixed and therefore excluded from exploration
 #' - budget and population sizes for the evolutionary algorithm
-#' - parent and survival selectors
-#' - mutation regime
-
-#' The speed of mutation-rate adaptation is controlled by the
+#' (`max_iterations`, `mu`, `lambda`)
+#' - survival strategy (`survival_strategy`)
+#' - mutation (`probability_mutation`, `adapt_mutation_rate`)
+#'
+#' The **mutation** is adaptive: each individual carries its own mutation
+#' rate for every parameter, and these rates evolve together with the
+#' parameters. The speed of mutation-rate adaptation is controlled by the
 #' `adapt_mutation_rate` parameter.
 #'
 #' The **parent and survival selection** uses a tournament selection for
-#' mating and a greedy replacement for survival.
+#' mating and a greedy replacement for survival. These selectors are fixed.
 #' The survival strategy itself is configurable with the `survival_strategy`
 #' parameter:
 #'
@@ -355,14 +361,16 @@ internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
 #' [plot_fitness()] and [plot_umap()].
 #'
 #' @param data_dir the optional directory with a .h5 file or 10X Genomics
-#' dataset (expected files: barcodes.tsv, genes.tsv, matrix.mtx)
+#' dataset (expected files: barcodes.tsv, genes.tsv or features.tsv,
+#' matrix.mtx). If the directory contains .h5 files, the first one is read.
+#' This requires the package `hdf5r`.
 #' @param se_object the optional `SummarizedExperiment` object containing the
 #' count data.
 #' If provided, this takes precedence over `data_dir`.
 #' @param results_dir optional directory for result files. Files are written
 #' only when this is supplied, and the directory is created if needed.
-#' @param gene_column the position of the gene names in the genes.tsv file on
-#' a 10x Genomics dataset
+#' @param gene_column the column of the gene names in the genes.tsv or
+#' features.tsv file of a 10X Genomics dataset
 #' @param max_iterations the maximum number of iterations of the evolution
 #' @param mu (greek letter \eqn{\mu}) the number of individuals in the
 #' population (commonly referred to as the parent population size)

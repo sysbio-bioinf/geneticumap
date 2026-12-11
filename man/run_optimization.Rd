@@ -38,7 +38,9 @@ run_optimization(
 }
 \arguments{
 \item{data_dir}{the optional directory with a .h5 file or 10X Genomics
-dataset (expected files: barcodes.tsv, genes.tsv, matrix.mtx)}
+dataset (expected files: barcodes.tsv, genes.tsv or features.tsv,
+matrix.mtx). If the directory contains .h5 files, the first one is read,
+which requires the package \code{hdf5r}.}
 
 \item{se_object}{the optional \code{SummarizedExperiment} object containing the
 count data.
@@ -47,8 +49,9 @@ If provided, this takes precedence over \code{data_dir}.}
 \item{results_dir}{optional directory for result files. Files are written
 only when this is supplied, and the directory is created if needed.}
 
-\item{gene_column}{the position of the gene names in the genes.tsv file on
-a 10x Genomics dataset}
+\item{gene_column}{the column of the gene names in the genes.tsv or
+features.tsv file of a 10X Genomics dataset; ignored for .h5 files and
+\code{se_object}}
 
 \item{max_iterations}{the maximum number of iterations of the evolution}
 
@@ -141,7 +144,8 @@ space and their cluster labels, which are derived from the PCA space.
 \details{
 The core idea is:
 \enumerate{
-\item (Optionally) Load the 10X or h5 single-cell dataset.
+\item Load the single-cell dataset from a \code{SummarizedExperiment}, a 10X
+Genomics directory or an h5 file.
 \item Run a fixed Seurat workflow with a small set of tunable parameters.
 \item Extract UMAP coordinates and cluster identities.
 \item Score the resulting clustering with the Calinski-Harabasz index.
@@ -167,12 +171,14 @@ Each parameter is optimized within predefined upper and lower bounds which
 can be set with the \verb{[parameter]_min} and \verb{[parameter]_max} function
 parameters.
 If \verb{[parameter]_min = [parameter]_max}, the parameter does not evolve.
-Note that the default parameters are always evaluated nonetheless.
+The default parameter set is always evaluated as part of the initial
+population, even if some of its values lie outside the given bounds.
+If it scores best, it is returned as the result.
 The default parameter values are based on the \href{https://satijalab.org/seurat/articles/pbmc3k_tutorial}{Seurat PBMC 3K tutorial}.
 Although all six parameters are numerically encoded as floating-point
-values during optimization, some are interpreted as integers later:
-\code{dimensionality} is rounded before use and \code{nfeatures} and
-\code{umap_neighbors} for analysis views.
+values during optimization, \code{nfeatures}, \code{dimensionality} and
+\code{umap_neighbors} are rounded to integers before they are used in the
+Seurat pipeline.
 }
 
 \section{Evolution Configuration}{
@@ -183,14 +189,18 @@ parameters:
 \itemize{
 \item which parameters are fixed and therefore excluded from exploration
 \item budget and population sizes for the evolutionary algorithm
-\item parent and survival selectors
-\item mutation regime
-The speed of mutation-rate adaptation is controlled by the
-\code{adapt_mutation_rate} parameter.
+(\code{max_iterations}, \code{mu}, \code{lambda})
+\item survival strategy (\code{survival_strategy})
+\item mutation (\code{probability_mutation}, \code{adapt_mutation_rate})
 }
 
+The \strong{mutation} is adaptive: each individual carries its own mutation
+rate for every parameter, and these rates evolve together with the
+parameters. The speed of mutation-rate adaptation is controlled by the
+\code{adapt_mutation_rate} parameter.
+
 The \strong{parent and survival selection} uses a tournament selection for
-mating and a greedy replacement for survival.
+mating and a greedy replacement for survival. These selectors are fixed.
 The survival strategy itself is configurable with the \code{survival_strategy}
 parameter:
 \itemize{
