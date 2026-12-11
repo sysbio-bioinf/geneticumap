@@ -43,13 +43,16 @@ Imports:
     plotly,
     ggplot2,
     rlang,
-    parallelly
+    parallelly,
+    htmlwidgets,
+    stats,
+    grDevices,
+    utils
 Suggests:
     hdf5r,
     testthat (>= 3.1.7),
     knitr,
     rmarkdown,
-    htmlwidgets,
     BiocStyle
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
@@ -59,4 +62,4 @@ biocViews: GeneExpression, SingleCell, Transcriptomics, Clustering,
     DimensionReduction, Preprocessing
 URL: https://github.com/sysbio-bioinf/geneticumap
 BugReports: https://github.com/sysbio-bioinf/geneticumap/issues
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2

@@ -172,33 +172,32 @@ print(utils::head(fitness_evolution))
 print(optimization_parameters)
 ```
 
-The existing package plotters can also use these extracted results directly.
+The exported plotting functions `plot_interactive_umap_from_res()` and
+`scatter_singledim()` can also use these extracted results directly.
 The UMAP plot uses the object's coordinates and cluster identities; the
 fitness plot uses the generation-level fitness table.
 
-```{r umap, echo=FALSE, fig.cap="UMAP by cluster identity"}
+```{r umap, fig.cap="UMAP by cluster identity"}
 umap_plot_files <- file.path(tempdir(), c("geneticumap-sce-umap.html",
     "geneticumap-sce-umap.png"))
 plot_seurat <- SeuratObject::as.Seurat(bioc_result)
 SeuratObject::Idents(plot_seurat) <- cluster_identities
-umap_widget <- geneticumap:::plot_interactive_umap_from_res(
+umap_widget <- plot_interactive_umap_from_res(
     output_file_html = umap_plot_files[1],
     output_file_static = umap_plot_files[2],
     res = list(best.umap = umap_coordinates,
         best.clusters = cluster_identities, best.markers = NULL,
         best.seurat = plot_seurat)
 )
-    print(umap_widget)
+print(umap_widget)
 knitr::include_graphics(umap_plot_files[2])
 ```
 
-```{r fitness, echo=FALSE, fig.cap="Fitness by generation"}
+```{r fitness, fig.cap="Fitness by generation"}
 fitness_plot_file <- file.path(tempdir(), "geneticumap-sce-fitness.png")
-geneticumap:::scatter_singledim(
+scatter_singledim(
     ecr_result = fitness_evolution,
-    file_name = fitness_plot_file,
-    ymax = max(c(0, fitness_evolution$fitness), na.rm = TRUE) * 1.05,
-    default_chi = NA_real_
+    file_name = fitness_plot_file
 )
 knitr::include_graphics(fitness_plot_file)
 ```

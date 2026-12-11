@@ -241,7 +241,6 @@ internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
 #' 5. Use an evolutionary algorithm to explore the parameter space.
 #' 6. Optionally save the search result and reporting artifacts for downstream
 #' analysis.
-#'TODO: add plotting functionality
 #'
 #' @section Parameter Optimization:
 #'
@@ -339,6 +338,30 @@ internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
 #' The number of processes can be set with the `num_processes` function
 #' parameter.
 #' You can then disable parallelization by setting `num_processes = 1`.
+#'
+#' @section Plotting:
+#'
+#' When `results_dir` is supplied, the following plots are saved there
+#' alongside the result tables:
+#'
+#' - `scatter-fitness.png`: the fitness (Calinski-Harabasz index) of every
+#'   evaluated individual per generation
+#' - `umap-static.png`: static UMAP of the optimized parameter set, colored by
+#'   cluster
+#' - `umap-interactive.html`: interactive UMAP of the optimized parameter set;
+#'   hovering a cell shows the top 20 marker genes of its cluster
+#' - `umap-static-default-seurat.png`: static UMAP of the default parameter
+#'   set, for comparison with the optimized one
+#'
+#' Without `results_dir`, no plots are written. The fitness plot and the UMAP
+#' plots of the optimized parameter set can then be created from the returned
+#' result with the exported functions [scatter_singledim()] and
+#' [plot_interactive_umap_from_res()]. For a `SingleCellExperiment` result,
+#' the fitness per generation is stored in
+#' `S4Vectors::metadata(result)$geneticumap$fitness_evolution`, the UMAP
+#' coordinates in `SingleCellExperiment::reducedDim(result, "UMAP")`, and the
+#' cluster identities in `SummarizedExperiment::colData(result)$seurat_clusters`.
+#' See the package vignette for a complete example.
 #'
 #' @param data_dir the optional directory with a .h5 file or 10X Genomics
 #' dataset (expected files: barcodes.tsv, genes.tsv, matrix.mtx)

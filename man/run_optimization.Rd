@@ -14,7 +14,7 @@ run_optimization(
   mu = 5,
   lambda = 10,
   survival_strategy = "plus",
-  probability_mutation = 1,
+  probability_mutation = 0.3,
   adapt_mutation_rate = 0.7,
   scale_factor_min = 1000,
   nfeatures_min = 500,
@@ -28,12 +28,12 @@ run_optimization(
   resolution_max = 2,
   umap_neighbors_max = 50,
   umap_min_dist_max = 0.7,
-  num_processes = min(lambda, parallelly::availableCores()),
   qc_nfeature_min = 200,
   qc_nfeature_max = 2500,
   qc_percent_mt_max = 5,
   mt_gene_pattern = "^MT-",
-  qc_gene_min_cells = 3
+  qc_gene_min_cells = 3,
+  num_processes = min(lambda, parallelly::availableCores())
 )
 }
 \arguments{
@@ -106,9 +106,6 @@ in the optimization}
 \item{umap_min_dist_max}{the upper bound for the umap_min_dist parameter
 in the optimization}
 
-\item{num_processes}{the number of processes to run the fitness evaluation
-with - default is the minimum of number of individuals and available cores}
-
 \item{qc_nfeature_min}{minimum detected features for retaining a cell}
 
 \item{qc_nfeature_max}{maximum detected features for retaining a cell}
@@ -120,6 +117,9 @@ cell}
 
 \item{qc_gene_min_cells}{minimum number of cells in which a gene must be
 detected to be retained}
+
+\item{num_processes}{the number of processes to run the fitness evaluation
+with - default is the minimum of number of individuals and available cores}
 }
 \value{
 For file-path input, a list containing the optimized parameters,
@@ -146,7 +146,6 @@ The core idea is:
 \item Use an evolutionary algorithm to explore the parameter space.
 \item Optionally save the search result and reporting artifacts for downstream
 analysis.
-TODO: add plotting functionality
 }
 }
 \section{Parameter Optimization}{
@@ -257,6 +256,33 @@ full Seurat pipeline, which is computationally expensive.
 The number of processes can be set with the \code{num_processes} function
 parameter.
 You can then disable parallelization by setting \code{num_processes = 1}.
+}
+
+\section{Plotting}{
+
+
+When \code{results_dir} is supplied, the following plots are saved there
+alongside the result tables:
+\itemize{
+\item \code{scatter-fitness.png}: the fitness (Calinski-Harabasz index) of every
+evaluated individual per generation
+\item \code{umap-static.png}: static UMAP of the optimized parameter set, colored by
+cluster
+\item \code{umap-interactive.html}: interactive UMAP of the optimized parameter set;
+hovering a cell shows the top 20 marker genes of its cluster
+\item \code{umap-static-default-seurat.png}: static UMAP of the default parameter
+set, for comparison with the optimized one
+}
+
+Without \code{results_dir}, no plots are written. The fitness plot and the UMAP
+plots of the optimized parameter set can then be created from the returned
+result with the exported functions \code{\link[=scatter_singledim]{scatter_singledim()}} and
+\code{\link[=plot_interactive_umap_from_res]{plot_interactive_umap_from_res()}}. For a \code{SingleCellExperiment} result,
+the fitness per generation is stored in
+\code{S4Vectors::metadata(result)$geneticumap$fitness_evolution}, the UMAP
+coordinates in \code{SingleCellExperiment::reducedDim(result, "UMAP")}, and the
+cluster identities in \code{SummarizedExperiment::colData(result)$seurat_clusters}.
+See the package vignette for a complete example.
 }
 
 \examples{
