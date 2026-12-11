@@ -7,9 +7,10 @@
 plot_umap(result, file_html = NULL, file_static = NULL)
 }
 \arguments{
-\item{result}{The \code{SingleCellExperiment} returned by \code{\link[=run_optimization]{run_optimization()}}.
-Its \code{"UMAP"} reduced dimensions and its \code{seurat_clusters} cell metadata
-are plotted.}
+\item{result}{The \code{SingleCellExperiment} returned by
+\code{\link[=run_optimization]{run_optimization()}}.
+Its \code{"UMAP"} reduced dimensions and its \code{seurat_clusters} cell
+metadata are plotted.}
 
 \item{file_html}{Optional path of the HTML file for the interactive plot
 to be saved. Hovering a cell in the interactive plot shows the top 20
@@ -25,9 +26,10 @@ file is saved.
 }
 \description{
 Creates a static UMAP (built with Seurat and ggplot2) of the result of
-\code{\link[=run_optimization]{run_optimization()}}, with cells colored by cluster. Optionally, the static
-UMAP and an interactive UMAP (self-contained HTML, built with plotly) are
-saved to files.
+\code{\link[=run_optimization]{run_optimization()}},
+with cells colored by cluster.
+Optionally, the static UMAP and an interactive UMAP (self-contained HTML,
+built with plotly) are saved to files.
 }
 \examples{
 data_dir <- system.file("extdata", "exampledata", package="geneticumap")

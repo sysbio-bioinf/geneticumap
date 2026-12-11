@@ -7,12 +7,14 @@
 plot_fitness(result, file = NULL, ymax = NULL)
 }
 \arguments{
-\item{result}{The \code{SingleCellExperiment} returned by \code{\link[=run_optimization]{run_optimization()}},
+\item{result}{The \code{SingleCellExperiment} returned by
+\code{\link[=run_optimization]{run_optimization()}},
 or a data frame with the columns \code{generation} and \code{fitness}, such as
 \code{S4Vectors::metadata(result)$geneticumap$fitness_evolution}.}
 
 \item{file}{Optional path of the image file to save the plot to. The file
-extension sets the format, as in \code{\link[ggplot2:ggsave]{ggplot2::ggsave()}}. If \code{NULL}
+extension sets the format, as in
+\code{\link[ggplot2:ggsave]{ggplot2::ggsave()}}. If \code{NULL}
 (default), the plot is not saved.}
 
 \item{ymax}{Upper limit of the y axis. Defaults to the largest fitness

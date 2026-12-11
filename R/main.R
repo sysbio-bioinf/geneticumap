@@ -257,8 +257,8 @@ internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
 #' The default parameter set is always evaluated as part of the initial
 #' population, even if some of its values lie outside the given bounds.
 #' If it scores best, it is returned as the result.
-#' The default parameter values are based on the [Seurat PBMC 3K tutorial](
-#' https://satijalab.org/seurat/articles/pbmc3k_tutorial).
+#' The default parameter values are based on the Seurat PBMC 3K tutorial
+#' (<https://satijalab.org/seurat/articles/pbmc3k_tutorial>).
 #' Although all six parameters are numerically encoded as floating-point
 #' values during optimization, `nfeatures`, `dimensionality` and
 #' `umap_neighbors` are rounded to integers before they are used in the
@@ -323,7 +323,8 @@ internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
 #' 4. Run PCA
 #' 5. Build the neighbor graph using the first `dimensionality` PCs
 #' 6. Cluster cells using candidate `resolution`
-#' 7. Compute UMAP using candidate `umap_neighbors` and `umap_min_dist`
+#' 7. Compute UMAP using candidate `umap_neighbors` and
+#'    `umap_min_dist`
 #'
 #' This is an important design decision: the search is not optimizing a
 #' custom embedding model directly. It is optimizing
@@ -333,7 +334,8 @@ internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
 #' @section Parallelization:
 #'
 #' The evolution uses `parallelMap`, at level `ecr.evaluateFitness` to
-#' **parallelize** the fitness evaluation for all individuals of the population.
+#' **parallelize** the fitness evaluation for all individuals of the
+#' population.
 #' Therefore, each individual can be evaluated in a different parallelization
 #' unit. This is recommended because evaluating one individual means running a
 #' full Seurat pipeline, which is computationally expensive.
@@ -348,17 +350,18 @@ internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
 #'
 #' - `scatter-fitness.png`: the fitness (Calinski-Harabasz index) of every
 #'   evaluated individual per generation
-#' - `umap-static.png`: static UMAP of the optimized parameter set, colored by
-#'   cluster
-#' - `umap-interactive.html`: interactive UMAP of the optimized parameter set;
-#'   hovering a cell shows the top 20 marker genes of its cluster
-#' - `umap-static-default-seurat.png`: static UMAP of the default parameter
-#'   set, for comparison with the optimized one
+#' - `umap-static.png`: static UMAP of the optimized parameter set,
+#'   colored by cluster
+#' - `umap-interactive.html`: interactive UMAP of the optimized parameter
+#'   set; hovering a cell shows the top 20 marker genes of its cluster
+#' - `umap-static-default-seurat.png`: static UMAP of the default
+#'   parameter set, for comparison with the optimized one
 #'
 #' Without `results_dir`, no plots are written.
 #' The fitness plot and the UMAP plots of the optimized parameter set can
-#' be created by passing the returned result to the exported plotting functions
-#' [plot_fitness()] and [plot_umap()].
+#' be created by passing the returned result to the exported plotting
+#' functions [plot_fitness()]
+#' and [plot_umap()].
 #'
 #' @param data_dir the optional directory with a .h5 file or 10X Genomics
 #' dataset (expected files: barcodes.tsv, genes.tsv or features.tsv,
@@ -376,10 +379,10 @@ internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
 #' population (commonly referred to as the parent population size)
 #' @param lambda the number of individuals generated in each generation
 #' @param survival_strategy the survivor-selection strategy: "plus" (mu +
-#' lambda) selects the next population of `mu` individuals from the parents and
-#' offspring combined, so parents may survive; "comma" (mu, lambda) selects the
-#' next population only from the `lambda` offspring, so parents do not survive
-#' directly. For "comma", `lambda` must be at least `mu`.
+#' lambda) selects the next population of `mu` individuals from the parents
+#' and offspring combined, so parents may survive; "comma" (mu, lambda)
+#' selects the next population only from the `lambda` offspring, so parents
+#' do not survive directly. For "comma", `lambda` must be at least `mu`.
 #' @param probability_mutation the probability that a mutation operator will
 #' be applied to a child - refers only to the application of the mutation
 #' operator, not to the probability of mutating individual genes of the
@@ -418,13 +421,28 @@ internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
 #' @param mt_gene_pattern regular expression identifying mitochondrial genes
 #' @param qc_gene_min_cells minimum number of cells in which a gene must be
 #' detected to be retained
+#' @usage
+#' run_optimization(data_dir = NULL, se_object = NULL,
+#'     results_dir = NULL, gene_column = 1, max_iterations = 10, mu = 5,
+#'     lambda = 10, survival_strategy = "plus", probability_mutation = 0.3,
+#'     adapt_mutation_rate = 0.7, scale_factor_min = 1000,
+#'     nfeatures_min = 500, dimensionality_min = 5, resolution_min = 0.1,
+#'     umap_neighbors_min = 5, umap_min_dist_min = 0.01,
+#'     scale_factor_max = 50000, nfeatures_max = 5000,
+#'     dimensionality_max = 50, resolution_max = 2, umap_neighbors_max = 50,
+#'     umap_min_dist_max = 0.7, qc_nfeature_min = 200,
+#'     qc_nfeature_max = 2500, qc_percent_mt_max = 5,
+#'     mt_gene_pattern = "^MT-", qc_gene_min_cells = 3,
+#'     num_processes = min(lambda, parallelly::availableCores()))
 #' @export
 #' @returns A `SingleCellExperiment` containing the optimized result, with the
 #' UMAP coordinates in its `"UMAP"` reduced dimensions, the cluster identities
 #' in its `seurat_clusters` cell metadata, and the parameters, the fitness by
 #' generation and the marker genes of each cluster (as returned by
-#' [Seurat::FindAllMarkers()]) in its `geneticumap` metadata. It can be passed
-#' directly to [plot_umap()] and [plot_fitness()].
+#' [Seurat::FindAllMarkers()])
+#' in its `geneticumap` metadata.
+#' It can be passed directly to [plot_umap()] and
+#' [plot_fitness()].
 #' @examples
 #' # load package example data
 #' data_dir <- system.file("extdata", "exampledata", package="geneticumap")

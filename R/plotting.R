@@ -33,13 +33,15 @@ marker_hover_text <- function(markers) {
 #' Plot the UMAP of an optimization result
 #'
 #' Creates a static UMAP (built with Seurat and ggplot2) of the result of
-#' [run_optimization()], with cells colored by cluster. Optionally, the static
-#' UMAP and an interactive UMAP (self-contained HTML, built with plotly) are
-#' saved to files.
+#' [run_optimization()],
+#' with cells colored by cluster.
+#' Optionally, the static UMAP and an interactive UMAP (self-contained HTML,
+#' built with plotly) are saved to files.
 #'
-#' @param result The `SingleCellExperiment` returned by [run_optimization()].
-#'   Its `"UMAP"` reduced dimensions and its `seurat_clusters` cell metadata
-#'   are plotted.
+#' @param result The `SingleCellExperiment` returned by
+#'   [run_optimization()].
+#'   Its `"UMAP"` reduced dimensions and its `seurat_clusters` cell
+#'   metadata are plotted.
 #' @param file_html Optional path of the HTML file for the interactive plot
 #'   to be saved. Hovering a cell in the interactive plot shows the top 20
 #'   marker genes of its cluster, taken from
@@ -134,11 +136,13 @@ plot_umap_files <- function(umap, clusters, markers, seurat, file_html,
 #' (Calinski-Harabasz index) of each individual of that generation on the
 #' y axis.
 #'
-#' @param result The `SingleCellExperiment` returned by [run_optimization()],
+#' @param result The `SingleCellExperiment` returned by
+#'   [run_optimization()],
 #'   or a data frame with the columns `generation` and `fitness`, such as
 #'   `S4Vectors::metadata(result)$geneticumap$fitness_evolution`.
 #' @param file Optional path of the image file to save the plot to. The file
-#'   extension sets the format, as in [ggplot2::ggsave()]. If `NULL`
+#'   extension sets the format, as in
+#'   [ggplot2::ggsave()]. If `NULL`
 #'   (default), the plot is not saved.
 #' @param ymax Upper limit of the y axis. Defaults to the largest fitness
 #'   value plus 5%.

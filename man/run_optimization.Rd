@@ -5,42 +5,24 @@
 \title{Optimizes UMAP-based clustering pipeline parameters for single-cell
 RNA-seq data using an evolutionary algorithm.}
 \usage{
-run_optimization(
-  data_dir = NULL,
-  se_object = NULL,
-  results_dir = NULL,
-  gene_column = 1,
-  max_iterations = 10,
-  mu = 5,
-  lambda = 10,
-  survival_strategy = "plus",
-  probability_mutation = 0.3,
-  adapt_mutation_rate = 0.7,
-  scale_factor_min = 1000,
-  nfeatures_min = 500,
-  dimensionality_min = 5,
-  resolution_min = 0.1,
-  umap_neighbors_min = 5,
-  umap_min_dist_min = 0.01,
-  scale_factor_max = 50000,
-  nfeatures_max = 5000,
-  dimensionality_max = 50,
-  resolution_max = 2,
-  umap_neighbors_max = 50,
-  umap_min_dist_max = 0.7,
-  qc_nfeature_min = 200,
-  qc_nfeature_max = 2500,
-  qc_percent_mt_max = 5,
-  mt_gene_pattern = "^MT-",
-  qc_gene_min_cells = 3,
-  num_processes = min(lambda, parallelly::availableCores())
-)
+run_optimization(data_dir = NULL, se_object = NULL,
+    results_dir = NULL, gene_column = 1, max_iterations = 10, mu = 5,
+    lambda = 10, survival_strategy = "plus", probability_mutation = 0.3,
+    adapt_mutation_rate = 0.7, scale_factor_min = 1000,
+    nfeatures_min = 500, dimensionality_min = 5, resolution_min = 0.1,
+    umap_neighbors_min = 5, umap_min_dist_min = 0.01,
+    scale_factor_max = 50000, nfeatures_max = 5000,
+    dimensionality_max = 50, resolution_max = 2, umap_neighbors_max = 50,
+    umap_min_dist_max = 0.7, qc_nfeature_min = 200,
+    qc_nfeature_max = 2500, qc_percent_mt_max = 5,
+    mt_gene_pattern = "^MT-", qc_gene_min_cells = 3,
+    num_processes = min(lambda, parallelly::availableCores()))
 }
 \arguments{
 \item{data_dir}{the optional directory with a .h5 file or 10X Genomics
 dataset (expected files: barcodes.tsv, genes.tsv or features.tsv,
-matrix.mtx). If the directory contains .h5 files, the first one is read,
-which requires the package \code{hdf5r}.}
+matrix.mtx). If the directory contains .h5 files, the first one is read.
+This requires the package \code{hdf5r}.}
 
 \item{se_object}{the optional \code{SummarizedExperiment} object containing the
 count data.
@@ -50,8 +32,7 @@ If provided, this takes precedence over \code{data_dir}.}
 only when this is supplied, and the directory is created if needed.}
 
 \item{gene_column}{the column of the gene names in the genes.tsv or
-features.tsv file of a 10X Genomics dataset; ignored for .h5 files and
-\code{se_object}}
+features.tsv file of a 10X Genomics dataset}
 
 \item{max_iterations}{the maximum number of iterations of the evolution}
 
@@ -61,10 +42,10 @@ population (commonly referred to as the parent population size)}
 \item{lambda}{the number of individuals generated in each generation}
 
 \item{survival_strategy}{the survivor-selection strategy: "plus" (mu +
-lambda) selects the next population of \code{mu} individuals from the parents and
-offspring combined, so parents may survive; "comma" (mu, lambda) selects the
-next population only from the \code{lambda} offspring, so parents do not survive
-directly. For "comma", \code{lambda} must be at least \code{mu}.}
+lambda) selects the next population of \code{mu} individuals from the parents
+and offspring combined, so parents may survive; "comma" (mu, lambda)
+selects the next population only from the \code{lambda} offspring, so parents
+do not survive directly. For "comma", \code{lambda} must be at least \code{mu}.}
 
 \item{probability_mutation}{the probability that a mutation operator will
 be applied to a child - refers only to the application of the mutation
@@ -129,8 +110,10 @@ A \code{SingleCellExperiment} containing the optimized result, with the
 UMAP coordinates in its \code{"UMAP"} reduced dimensions, the cluster identities
 in its \code{seurat_clusters} cell metadata, and the parameters, the fitness by
 generation and the marker genes of each cluster (as returned by
-\code{\link[Seurat:FindAllMarkers]{Seurat::FindAllMarkers()}}) in its \code{geneticumap} metadata. It can be passed
-directly to \code{\link[=plot_umap]{plot_umap()}} and \code{\link[=plot_fitness]{plot_fitness()}}.
+\code{\link[Seurat:FindAllMarkers]{Seurat::FindAllMarkers()}})
+in its \code{geneticumap} metadata.
+It can be passed directly to \code{\link[=plot_umap]{plot_umap()}} and
+\code{\link[=plot_fitness]{plot_fitness()}}.
 }
 \description{
 This function optimizes UMAP-based clustering pipeline parameters for
@@ -174,7 +157,8 @@ If \verb{[parameter]_min = [parameter]_max}, the parameter does not evolve.
 The default parameter set is always evaluated as part of the initial
 population, even if some of its values lie outside the given bounds.
 If it scores best, it is returned as the result.
-The default parameter values are based on the \href{https://satijalab.org/seurat/articles/pbmc3k_tutorial}{Seurat PBMC 3K tutorial}.
+The default parameter values are based on the Seurat PBMC 3K tutorial
+(\url{https://satijalab.org/seurat/articles/pbmc3k_tutorial}).
 Although all six parameters are numerically encoded as floating-point
 values during optimization, \code{nfeatures}, \code{dimensionality} and
 \code{umap_neighbors} are rounded to integers before they are used in the
@@ -248,7 +232,8 @@ For a candidate parameter set, the routine performs the following sequence:
 \item Run PCA
 \item Build the neighbor graph using the first \code{dimensionality} PCs
 \item Cluster cells using candidate \code{resolution}
-\item Compute UMAP using candidate \code{umap_neighbors} and \code{umap_min_dist}
+\item Compute UMAP using candidate \code{umap_neighbors} and
+\code{umap_min_dist}
 }
 
 This is an important design decision: the search is not optimizing a
@@ -261,7 +246,8 @@ from the resulting UMAP-plus-clustering state.
 
 
 The evolution uses \code{parallelMap}, at level \code{ecr.evaluateFitness} to
-\strong{parallelize} the fitness evaluation for all individuals of the population.
+\strong{parallelize} the fitness evaluation for all individuals of the
+population.
 Therefore, each individual can be evaluated in a different parallelization
 unit. This is recommended because evaluating one individual means running a
 full Seurat pipeline, which is computationally expensive.
@@ -278,18 +264,19 @@ alongside the result tables:
 \itemize{
 \item \code{scatter-fitness.png}: the fitness (Calinski-Harabasz index) of every
 evaluated individual per generation
-\item \code{umap-static.png}: static UMAP of the optimized parameter set, colored by
-cluster
-\item \code{umap-interactive.html}: interactive UMAP of the optimized parameter set;
-hovering a cell shows the top 20 marker genes of its cluster
-\item \code{umap-static-default-seurat.png}: static UMAP of the default parameter
-set, for comparison with the optimized one
+\item \code{umap-static.png}: static UMAP of the optimized parameter set,
+colored by cluster
+\item \code{umap-interactive.html}: interactive UMAP of the optimized parameter
+set; hovering a cell shows the top 20 marker genes of its cluster
+\item \code{umap-static-default-seurat.png}: static UMAP of the default
+parameter set, for comparison with the optimized one
 }
 
 Without \code{results_dir}, no plots are written.
 The fitness plot and the UMAP plots of the optimized parameter set can
-be created by passing the returned result to the exported plotting functions
-\code{\link[=plot_fitness]{plot_fitness()}} and \code{\link[=plot_umap]{plot_umap()}}.
+be created by passing the returned result to the exported plotting
+functions \code{\link[=plot_fitness]{plot_fitness()}}
+and \code{\link[=plot_umap]{plot_umap()}}.
 }
 
 \examples{
