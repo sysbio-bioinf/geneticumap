@@ -129,11 +129,9 @@ run_evolution <- function(config, count_data) {
     log <- ecr::initLogger(control, log.stats = log_stats_list,
         log.pop = config$evolution$log$population, init.size = 1000L)
 
-    gen.fun <- ecr::genReal
-    gen.pars <- list(n.dim = n_dim, lower = bounds$lower, upper = bounds$upper)
-
     population <- do.call(ecr::initPopulation, c(list(mu = config$evolution$mu,
-        gen.fun = gen.fun, initial.solutions = initial_solutions), gen.pars))
+        gen.fun = ecr::genReal, initial.solutions = initial_solutions),
+        list(n.dim = n_dim, lower = bounds$lower, upper = bounds$upper)))
     fitness <- ecr::evaluateFitness(control, population)
 
     for (i in seq_along(population)) {

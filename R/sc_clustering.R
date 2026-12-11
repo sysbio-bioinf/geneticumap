@@ -30,7 +30,6 @@ sc_clustering_pipeline <- function(count_data, config, params, return_markers
 
     seurat_obj <- Seurat::NormalizeData(seurat_obj, normalization.method =
         "LogNormalize", scale.factor = params$scale_factor, verbose = FALSE)
-
     # identification of highly variable features
     seurat_obj <- Seurat::FindVariableFeatures(seurat_obj, selection.method =
         "vst", nfeatures = params$nfeatures, verbose = FALSE)

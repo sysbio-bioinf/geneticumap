@@ -458,7 +458,6 @@ run_optimization <- function(data_dir = NULL, se_object = NULL,
         resolution_max, umap_neighbors_max, umap_min_dist_max, num_processes,
         qc_nfeature_min, qc_nfeature_max, qc_percent_mt_max, mt_gene_pattern,
         qc_gene_min_cells)
-
     message("Initializing optimization...")
 
     if (!is.null(results_dir)) {
