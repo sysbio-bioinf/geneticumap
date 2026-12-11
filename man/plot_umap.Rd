@@ -2,22 +2,14 @@
 % Please edit documentation in R/plotting.R
 \name{plot_umap}
 \alias{plot_umap}
-\title{Plot an optimized UMAP as interactive and static figures}
+\title{Plot the UMAP of an optimization result}
 \usage{
 plot_umap(result, file_html, file_static)
 }
 \arguments{
-\item{result}{A list with the elements
-\itemize{
-\item \code{best.umap}: matrix of UMAP coordinates with columns \code{umap_1} and
-\code{umap_2} and cell barcodes as row names,
-\item \code{best.clusters}: cluster identity per cell, named by cell barcode,
-\item \code{best.markers}: \code{NULL}, or a data frame of marker genes with the
-columns \code{cluster}, \code{gene} and \code{avg_log2FC}, as returned by
-\code{\link[Seurat:FindAllMarkers]{Seurat::FindAllMarkers()}},
-\item \code{best.seurat}: Seurat object with a \code{"umap"} (or \code{"UMAP"}) reduction and
-the cluster identities set as its \code{Idents()}.
-}}
+\item{result}{The \code{SingleCellExperiment} returned by \code{\link[=run_optimization]{run_optimization()}}.
+Its \code{"UMAP"} reduced dimensions and its \code{seurat_clusters} cell metadata
+are plotted.}
 
 \item{file_html}{Path of the HTML file for the interactive plot.}
 
@@ -29,9 +21,8 @@ The plotly widget, invisibly.
 }
 \description{
 Writes an interactive UMAP (self-contained HTML, built with plotly) and a
-static UMAP (PNG, built with Seurat and ggplot2) of an optimization result,
-with cells colored by cluster. If marker genes are supplied, hovering a cell
-in the interactive plot shows the top 20 markers of its cluster.
+static UMAP (built with Seurat and ggplot2) of the result of
+\code{\link[=run_optimization]{run_optimization()}}, with cells colored by cluster.
 }
 \examples{
 data_dir <- system.file("extdata", "exampledata", package="geneticumap")
@@ -40,14 +31,6 @@ sce <- run_optimization(
     se_object = SummarizedExperiment::SummarizedExperiment(
         assays = list(counts = counts)),
     mu = 2, lambda = 4, max_iterations = 2, num_processes = 1)
-clusters <- SummarizedExperiment::colData(sce)$seurat_clusters
-names(clusters) <- colnames(sce)
-seurat_obj <- SeuratObject::as.Seurat(sce)
-SeuratObject::Idents(seurat_obj) <- clusters
-plot_umap(
-    result = list(best.umap = SingleCellExperiment::reducedDim(sce, "UMAP"),
-        best.clusters = clusters, best.markers = NULL,
-        best.seurat = seurat_obj),
-    file_html = tempfile(fileext = ".html"),
+plot_umap(sce, file_html = tempfile(fileext = ".html"),
     file_static = tempfile(fileext = ".png"))
 }

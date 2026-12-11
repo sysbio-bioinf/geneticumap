@@ -1,9 +1,23 @@
-# plot_fitness() accepts the fitness table of a run_optimization() result
-test_that("plot_fitness writes a plot from a fitness table", {
-    fitness_evolution <- data.frame(generation = rep(0:2, each = 2),
-        fitness = c(10, 12, 13, 11, 15, 14))
+# small SingleCellExperiment shaped like a run_optimization() result
+make_result_sce <- function() {
+    counts <- matrix(1, nrow = 5, ncol = 4,
+        dimnames = list(paste0("gene", 1:5), paste0("cell", 1:4)))
+    sce <- SingleCellExperiment::SingleCellExperiment(
+        assays = list(counts = counts, logcounts = counts))
+    SingleCellExperiment::reducedDim(sce, "UMAP") <- matrix(
+        c(1, 2, 3, 4, 4, 3, 2, 1), ncol = 2,
+        dimnames = list(colnames(sce), c("umap_1", "umap_2")))
+    sce$seurat_clusters <- factor(c("0", "0", "1", "1"))
+    S4Vectors::metadata(sce)$geneticumap <- list(
+        fitness_evolution = data.frame(generation = rep(0:1, each = 2),
+            fitness = c(10, 12, 15, 14)))
+    sce
+}
+
+# plot_fitness() reads the fitness table from the metadata of the result
+test_that("plot_fitness accepts a run_optimization result", {
     file <- tempfile(fileext = ".png")
-    p <- plot_fitness(fitness_evolution, file = file)
+    p <- plot_fitness(make_result_sce(), file = file)
 
     expect_true(file.exists(file))
     expect_s3_class(p, "ggplot")
@@ -11,24 +25,45 @@ test_that("plot_fitness writes a plot from a fitness table", {
     expect_equal(p$coordinates$limits$y, c(0, 15 * 1.05))
 })
 
-test_that("plot_fitness uses a given ymax", {
+test_that("plot_fitness accepts a fitness table and a given ymax", {
     fitness_evolution <- data.frame(generation = 0:1, fitness = c(1, 2))
     p <- plot_fitness(fitness_evolution, file = tempfile(fileext = ".png"),
         ymax = 10)
     expect_equal(p$coordinates$limits$y, c(0, 10))
 })
 
-# plot_umap() needs a UMAP reduction in the Seurat object for the static plot
-test_that("plot_umap fails clearly without a UMAP reduction", {
-    counts <- matrix(1, nrow = 5, ncol = 3,
-        dimnames = list(paste0("gene", 1:5), paste0("cell", 1:3)))
-    clusters <- stats::setNames(c("0", "0", "1"), colnames(counts))
-    umap <- matrix(1:6, ncol = 2, dimnames = list(colnames(counts),
-        c("umap_1", "umap_2")))
-    result <- list(best.umap = umap, best.clusters = clusters,
-        best.markers = NULL,
-        best.seurat = suppressWarnings(SeuratObject::CreateSeuratObject(counts)))
+test_that("plot_fitness rejects results without fitness values", {
+    sce <- make_result_sce()
+    S4Vectors::metadata(sce)$geneticumap <- NULL
+    expect_error(plot_fitness(sce, file = tempfile(fileext = ".png")),
+        "no geneticumap fitness metadata")
+    expect_error(plot_fitness(data.frame(x = 1),
+        file = tempfile(fileext = ".png")), "generation")
+})
 
-    expect_error(plot_umap(result, file_html = tempfile(fileext = ".html"),
-        file_static = tempfile(fileext = ".png")), "no UMAP reduction")
+# plot_umap() writes both plots from the result
+test_that("plot_umap accepts a run_optimization result", {
+    file_html <- tempfile(fileext = ".html")
+    file_static <- tempfile(fileext = ".png")
+    p <- suppressWarnings(plot_umap(make_result_sce(), file_html = file_html,
+        file_static = file_static))
+
+    expect_true(file.exists(file_html))
+    expect_true(file.exists(file_static))
+    expect_s3_class(p, "plotly")
+})
+
+test_that("plot_umap rejects results without UMAP or clusters", {
+    no_umap <- make_result_sce()
+    SingleCellExperiment::reducedDim(no_umap, "UMAP") <- NULL
+    expect_error(plot_umap(no_umap, file_html = tempfile(),
+        file_static = tempfile()), "UMAP")
+
+    no_clusters <- make_result_sce()
+    no_clusters$seurat_clusters <- NULL
+    expect_error(plot_umap(no_clusters, file_html = tempfile(),
+        file_static = tempfile()), "seurat_clusters")
+
+    expect_error(plot_umap(list(), file_html = tempfile(),
+        file_static = tempfile()), "SingleCellExperiment")
 })

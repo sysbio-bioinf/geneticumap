@@ -225,8 +225,9 @@ write_result <- function(count_data, res, results_dir, fitness_fun, config) {
     umap_plot_static <- file.path(results_dir,
         config$results$file_umap_plot_static)
 
-    plot_umap(result = res, file_html = umap_plot_html,
-        file_static = umap_plot_static)
+    plot_umap_files(umap = res$best.umap, clusters = res$best.clusters,
+        markers = res$best.markers, seurat = res$best.seurat,
+        file_html = umap_plot_html, file_static = umap_plot_static)
 }
 
 create_logging_setup <- function(log.stats, fitness.fun.name, minimize) {

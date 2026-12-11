@@ -4,13 +4,12 @@
 \alias{plot_fitness}
 \title{Plot the fitness of each individual per generation}
 \usage{
-plot_fitness(fitness, file, ymax = NULL)
+plot_fitness(result, file, ymax = NULL)
 }
 \arguments{
-\item{fitness}{Either a data frame with the columns \code{generation} and
-\code{fitness}, such as \code{S4Vectors::metadata(sce)$geneticumap$fitness_evolution}
-of a \code{\link[=run_optimization]{run_optimization()}} result, or a result object of \code{\link[ecr:ecr]{ecr::ecr()}} with
-a population log.}
+\item{result}{The \code{SingleCellExperiment} returned by \code{\link[=run_optimization]{run_optimization()}},
+or a data frame with the columns \code{generation} and \code{fitness}, such as
+\code{S4Vectors::metadata(result)$geneticumap$fitness_evolution}.}
 
 \item{file}{Path of the image file to write. The file extension sets
 the format, as in \code{\link[ggplot2:ggsave]{ggplot2::ggsave()}}.}

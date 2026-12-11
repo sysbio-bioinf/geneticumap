@@ -196,12 +196,7 @@ internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
         "count_data", "select_cells"))
 
     evolution_result <- run_evolution(config, count_data)
-    fitness_evolution <- do.call(rbind, lapply(
-        seq_len(evolution_result$log$env$n.gens), function(generation) {
-            population <- evolution_result$log$env$pop[[generation]]
-            data.frame(generation = generation - 1L,
-                fitness = as.numeric(population$fitness))
-        }))
+    fitness_evolution <- fitness_table(evolution_result)
     best_candidate <- extract_best_candidate(count_data, evolution_result,
         config)
     message("Optimization finished successfully")
@@ -354,13 +349,11 @@ internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
 #'   set, for comparison with the optimized one
 #'
 #' Without `results_dir`, no plots are written. The fitness plot and the UMAP
-#' plots of the optimized parameter set can then be created from the returned
-#' result with the exported functions [plot_fitness()] and
-#' [plot_umap()]. For a `SingleCellExperiment` result,
-#' the fitness per generation is stored in
-#' `S4Vectors::metadata(result)$geneticumap$fitness_evolution`, the UMAP
-#' coordinates in `SingleCellExperiment::reducedDim(result, "UMAP")`, and the
-#' cluster identities in `SummarizedExperiment::colData(result)$seurat_clusters`.
+#' plots of the optimized parameter set can then be created by passing the
+#' returned result to the exported functions [plot_fitness()] and
+#' [plot_umap()], e.g. `plot_fitness(result, file = "fitness.png")`. The
+#' marker genes are not part of the returned result, so the interactive UMAP
+#' made this way shows only the cluster of each cell on hover.
 #' See the package vignette for a complete example.
 #'
 #' @param data_dir the optional directory with a .h5 file or 10X Genomics
@@ -420,10 +413,11 @@ internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
 #' @param qc_gene_min_cells minimum number of cells in which a gene must be
 #' detected to be retained
 #' @export
-#' @returns For file-path input, a list containing the optimized parameters,
-#' Seurat object, and fitness by generation. For `SummarizedExperiment` input,
-#' a `SingleCellExperiment` containing the optimized result, with parameters
-#' and fitness by generation in its `geneticumap` metadata.
+#' @returns A `SingleCellExperiment` containing the optimized result, with the
+#' UMAP coordinates in its `"UMAP"` reduced dimensions, the cluster identities
+#' in its `seurat_clusters` cell metadata, and the parameters and fitness by
+#' generation in its `geneticumap` metadata. It can be passed directly to
+#' [plot_umap()] and [plot_fitness()].
 #' @examples
 #' # load package example data
 #' data_dir <- system.file("extdata", "exampledata", package="geneticumap")
