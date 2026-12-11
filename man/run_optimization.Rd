@@ -276,8 +276,8 @@ set, for comparison with the optimized one
 
 Without \code{results_dir}, no plots are written. The fitness plot and the UMAP
 plots of the optimized parameter set can then be created from the returned
-result with the exported functions \code{\link[=scatter_singledim]{scatter_singledim()}} and
-\code{\link[=plot_interactive_umap_from_res]{plot_interactive_umap_from_res()}}. For a \code{SingleCellExperiment} result,
+result with the exported functions \code{\link[=plot_fitness]{plot_fitness()}} and
+\code{\link[=plot_umap]{plot_umap()}}. For a \code{SingleCellExperiment} result,
 the fitness per generation is stored in
 \code{S4Vectors::metadata(result)$geneticumap$fitness_evolution}, the UMAP
 coordinates in \code{SingleCellExperiment::reducedDim(result, "UMAP")}, and the

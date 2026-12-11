@@ -212,11 +212,11 @@ write_result <- function(count_data, res, results_dir, fitness_fun, config) {
     # candidate + umap with default seurat params for reference
     scatter_fitness_file <- file.path(results_dir,
         config$results$file_scatter_fitness)
-    scatter_plot_from_res(fitness_fun = fitness_fun, config = config,
+    plot_fitness_from_evolution(fitness_fun = fitness_fun, config = config,
         output_file = scatter_fitness_file, res = res)
 
     umap_plot_file <- file.path(results_dir, config$results$file_umap_plot)
-    plot_umap(count_data = count_data, config = config,
+    plot_umap_with_params(count_data = count_data, config = config,
         ind = unlist(config$sc_clustering$default, use.names = FALSE),
         filename = umap_plot_file)
 
@@ -225,8 +225,8 @@ write_result <- function(count_data, res, results_dir, fitness_fun, config) {
     umap_plot_static <- file.path(results_dir,
         config$results$file_umap_plot_static)
 
-    plot_interactive_umap_from_res(output_file_html = umap_plot_html,
-        output_file_static = umap_plot_static, res = res)
+    plot_umap(result = res, file_html = umap_plot_html,
+        file_static = umap_plot_static)
 }
 
 create_logging_setup <- function(log.stats, fitness.fun.name, minimize) {

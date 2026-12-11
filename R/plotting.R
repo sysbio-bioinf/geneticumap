@@ -6,7 +6,8 @@ save_plot <- function(plot, filename) {
         height = 170, units = "mm", dpi = 600)
 }
 
-plot_umap <- function(count_data, config, ind, filename, ...) {
+# static UMAP of a pipeline run with the given parameter values `ind`
+plot_umap_with_params <- function(count_data, config, ind, filename, ...) {
     ind <- as.list(ind)
     names(ind) <- config$evolution$optimization_params
     umap_plot <- Seurat::DimPlot(sc_clustering_pipeline(count_data =
@@ -36,10 +37,10 @@ marker_hover_text <- function(markers) {
 #' with cells colored by cluster. If marker genes are supplied, hovering a cell
 #' in the interactive plot shows the top 20 markers of its cluster.
 #'
-#' @param output_file_html Path of the HTML file for the interactive plot.
-#' @param output_file_static Path of the image file for the static plot. The
+#' @param file_html Path of the HTML file for the interactive plot.
+#' @param file_static Path of the image file for the static plot. The
 #'   file extension sets the format, as in [ggplot2::ggsave()].
-#' @param res A list with the elements
+#' @param result A list with the elements
 #'   * `best.umap`: matrix of UMAP coordinates with columns `umap_1` and
 #'     `umap_2` and cell barcodes as row names,
 #'   * `best.clusters`: cluster identity per cell, named by cell barcode,
@@ -63,16 +64,15 @@ marker_hover_text <- function(markers) {
 #' names(clusters) <- colnames(sce)
 #' seurat_obj <- SeuratObject::as.Seurat(sce)
 #' SeuratObject::Idents(seurat_obj) <- clusters
-#' plot_interactive_umap_from_res(
-#'     output_file_html = tempfile(fileext = ".html"),
-#'     output_file_static = tempfile(fileext = ".png"),
-#'     res = list(best.umap = SingleCellExperiment::reducedDim(sce, "UMAP"),
+#' plot_umap(
+#'     result = list(best.umap = SingleCellExperiment::reducedDim(sce, "UMAP"),
 #'         best.clusters = clusters, best.markers = NULL,
-#'         best.seurat = seurat_obj))
-plot_interactive_umap_from_res <- function(output_file_html,
-    output_file_static, res) {
-    umap <- data.frame(res$best.umap,
-        cluster = as.character(res$best.clusters[rownames(res$best.umap)]))
+#'         best.seurat = seurat_obj),
+#'     file_html = tempfile(fileext = ".html"),
+#'     file_static = tempfile(fileext = ".png"))
+plot_umap <- function(result, file_html, file_static) {
+    umap <- data.frame(result$best.umap, cluster = as.character(
+        result$best.clusters[rownames(result$best.umap)]))
     # order clusters numerically rather than alphabetically in the legend
     cluster_ids <- as.character(sort(unique(as.integer(umap$cluster))))
     cluster_labels <- paste("Cluster", cluster_ids)
@@ -82,26 +82,26 @@ plot_interactive_umap_from_res <- function(output_file_html,
         levels = cluster_labels)
 
     umap$hover <- as.character(umap$cluster_label)
-    if (NROW(res$best.markers) > 0L) {
-        umap$hover <- marker_hover_text(res$best.markers)[umap$cluster]
+    if (NROW(result$best.markers) > 0L) {
+        umap$hover <- marker_hover_text(result$best.markers)[umap$cluster]
     }
 
     p <- plotly::plot_ly(umap, x = ~umap_1, y = ~umap_2, type = "scattergl",
         mode = "markers", color = ~cluster_label,
         colors = unname(cluster_colors), text = ~hover, hoverinfo = "text")
-    htmlwidgets::saveWidget(p, output_file_html, selfcontained = TRUE)
+    htmlwidgets::saveWidget(p, file_html, selfcontained = TRUE)
 
     # the reduction is "umap" from Seurat and "UMAP" after as.Seurat(sce)
-    reduction <- grep("^umap$", SeuratObject::Reductions(res$best.seurat),
+    reduction <- grep("^umap$", SeuratObject::Reductions(result$best.seurat),
         ignore.case = TRUE, value = TRUE)[1]
     if (is.na(reduction)) {
-        stop("'res$best.seurat' has no UMAP reduction", call. = FALSE)
+        stop("'result$best.seurat' has no UMAP reduction", call. = FALSE)
     }
-    umap_plot <- Seurat::DimPlot(res$best.seurat, reduction = reduction) +
+    umap_plot <- Seurat::DimPlot(result$best.seurat, reduction = reduction) +
         ggplot2::scale_color_manual(name = "Cluster", values = cluster_colors,
             labels = cluster_labels, drop = FALSE) +
         ggplot2::theme(plot.margin = ggplot2::margin(5, 5, 0, 5))
-    save_plot(umap_plot, output_file_static)
+    save_plot(umap_plot, file_static)
     invisible(p)
 }
 
@@ -111,11 +111,11 @@ plot_interactive_umap_from_res <- function(output_file_html,
 #' (Calinski-Harabasz index) of each individual of that generation on the
 #' y axis.
 #'
-#' @param ecr_result Either a data frame with the columns `generation` and
+#' @param fitness Either a data frame with the columns `generation` and
 #'   `fitness`, such as `S4Vectors::metadata(sce)$geneticumap$fitness_evolution`
 #'   of a [run_optimization()] result, or a result object of [ecr::ecr()] with
 #'   a population log.
-#' @param file_name Path of the image file to write. The file extension sets
+#' @param file Path of the image file to write. The file extension sets
 #'   the format, as in [ggplot2::ggsave()].
 #' @param ymax Upper limit of the y axis. Defaults to the largest fitness
 #'   value plus 5%.
@@ -126,14 +126,13 @@ plot_interactive_umap_from_res <- function(output_file_html,
 #' @examples
 #' fitness_evolution <- data.frame(generation = rep(0:2, each = 4),
 #'     fitness = c(10, 12, 9, 11, 13, 12, 14, 11, 15, 14, 13, 16))
-#' scatter_singledim(fitness_evolution,
-#'     file_name = tempfile(fileext = ".png"))
-scatter_singledim <- function(ecr_result, file_name, ymax = NULL) {
-    if (is.data.frame(ecr_result)) {
-        indexed_fitness <- data.frame(Fitness = ecr_result$fitness,
-            Generation = ecr_result$generation)
+#' plot_fitness(fitness_evolution, file = tempfile(fileext = ".png"))
+plot_fitness <- function(fitness, file, ymax = NULL) {
+    if (is.data.frame(fitness)) {
+        indexed_fitness <- data.frame(Fitness = fitness$fitness,
+            Generation = fitness$generation)
     } else {
-        population <- ecr_result$log$env$pop
+        population <- fitness$log$env$pop
         indexed_fitness <- as.data.frame(do.call(rbind,
             lapply(seq_along(population), function(i) {
                 t(vapply(population[[i]]$fitness,
@@ -147,24 +146,28 @@ scatter_singledim <- function(ecr_result, file_name, ymax = NULL) {
         .data[["Generation"]], y = .data[["Fitness"]])) +
         ggplot2::coord_cartesian(ylim = c(0, ymax)) +
         ggplot2::geom_point(size = 0.3)
-    save_plot(scatter_plot, file_name)
+    save_plot(scatter_plot, file)
     invisible(scatter_plot)
 }
 
-calc_default_chi <- function(fitness_fun, config) {
+# fitness of the default parameter set
+calc_default_fitness <- function(fitness_fun, config) {
     p <- unlist(config$sc_clustering$default, use.names = FALSE)
     as.numeric(fitness_fun(p))
 }
 
-calc_ymax <- function(ecr_result, default_chi, pad = 0.05) {
+calc_ymax <- function(ecr_result, default_fitness, pad = 0.05) {
     pop <- ecr_result$log$env$pop
     vals <- unlist(lapply(pop, \(g) as.numeric(g$fitness)))
-    max(c(vals, default_chi), na.rm = TRUE) * (1 + pad)
+    max(c(vals, default_fitness), na.rm = TRUE) * (1 + pad)
 }
 
-# wrapper with dynamic ymax and default_chi based on results object
-scatter_plot_from_res <- function(fitness_fun, config, output_file, res) {
-    default_chi <- calc_default_chi(fitness_fun = fitness_fun, config = config)
-    ymax <- calc_ymax(res, default_chi)
-    scatter_singledim(res, output_file, ymax)
+# fitness plot of an ecr result, with the y axis also covering the fitness of
+# the default parameter set
+plot_fitness_from_evolution <- function(fitness_fun, config, output_file,
+    res) {
+    default_fitness <- calc_default_fitness(fitness_fun = fitness_fun,
+        config = config)
+    ymax <- calc_ymax(res, default_fitness)
+    plot_fitness(res, output_file, ymax)
 }

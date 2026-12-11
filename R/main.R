@@ -355,8 +355,8 @@ internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
 #'
 #' Without `results_dir`, no plots are written. The fitness plot and the UMAP
 #' plots of the optimized parameter set can then be created from the returned
-#' result with the exported functions [scatter_singledim()] and
-#' [plot_interactive_umap_from_res()]. For a `SingleCellExperiment` result,
+#' result with the exported functions [plot_fitness()] and
+#' [plot_umap()]. For a `SingleCellExperiment` result,
 #' the fitness per generation is stored in
 #' `S4Vectors::metadata(result)$geneticumap$fitness_evolution`, the UMAP
 #' coordinates in `SingleCellExperiment::reducedDim(result, "UMAP")`, and the
