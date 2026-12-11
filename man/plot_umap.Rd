@@ -4,25 +4,29 @@
 \alias{plot_umap}
 \title{Plot the UMAP of an optimization result}
 \usage{
-plot_umap(result, file_html, file_static)
+plot_umap(result, file_html = NULL, file_static = NULL)
 }
 \arguments{
 \item{result}{The \code{SingleCellExperiment} returned by \code{\link[=run_optimization]{run_optimization()}}.
 Its \code{"UMAP"} reduced dimensions and its \code{seurat_clusters} cell metadata
 are plotted.}
 
-\item{file_html}{Path of the HTML file for the interactive plot.}
+\item{file_html}{Optional path of the HTML file for the interactive plot.
+If \code{NULL} (default), the interactive plot is not saved.}
 
-\item{file_static}{Path of the image file for the static plot. The
-file extension sets the format, as in \code{\link[ggplot2:ggsave]{ggplot2::ggsave()}}.}
+\item{file_static}{Optional path of the image file for the static plot. The
+file extension sets the format, as in \code{\link[ggplot2:ggsave]{ggplot2::ggsave()}}. If \code{NULL}
+(default), the static plot is not saved.}
 }
 \value{
-The plotly widget, invisibly.
+The static plot as ggplot object. It is returned invisibly if a
+file is saved.
 }
 \description{
-Writes an interactive UMAP (self-contained HTML, built with plotly) and a
-static UMAP (built with Seurat and ggplot2) of the result of
-\code{\link[=run_optimization]{run_optimization()}}, with cells colored by cluster.
+Creates a static UMAP (built with Seurat and ggplot2) of the result of
+\code{\link[=run_optimization]{run_optimization()}}, with cells colored by cluster. Optionally, the static
+UMAP and an interactive UMAP (self-contained HTML, built with plotly) are
+saved to files.
 }
 \examples{
 data_dir <- system.file("extdata", "exampledata", package="geneticumap")
@@ -31,6 +35,11 @@ sce <- run_optimization(
     se_object = SummarizedExperiment::SummarizedExperiment(
         assays = list(counts = counts)),
     mu = 2, lambda = 4, max_iterations = 2, num_processes = 1)
+
+# return the static plot, which can be extended with ggplot2
+plot_umap(sce) + ggplot2::ggtitle("Optimized UMAP")
+
+# save the interactive and the static plot
 plot_umap(sce, file_html = tempfile(fileext = ".html"),
     file_static = tempfile(fileext = ".png"))
 }

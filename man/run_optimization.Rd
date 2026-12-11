@@ -278,7 +278,10 @@ set, for comparison with the optimized one
 Without \code{results_dir}, no plots are written. The fitness plot and the UMAP
 plots of the optimized parameter set can then be created by passing the
 returned result to the exported functions \code{\link[=plot_fitness]{plot_fitness()}} and
-\code{\link[=plot_umap]{plot_umap()}}, e.g. \code{plot_fitness(result, file = "fitness.png")}. The
+\code{\link[=plot_umap]{plot_umap()}}. Both return the (static) plot as ggplot object and save
+plots only to the files given, e.g.
+\code{plot_fitness(result, file = "fitness.png")} or
+\code{plot_umap(result, file_html = "umap.html", file_static = "umap.png")}. The
 marker genes are not part of the returned result, so the interactive UMAP
 made this way shows only the cluster of each cell on hover.
 See the package vignette for a complete example.

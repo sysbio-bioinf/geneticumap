@@ -32,18 +32,21 @@ marker_hover_text <- function(markers) {
 
 #' Plot the UMAP of an optimization result
 #'
-#' Writes an interactive UMAP (self-contained HTML, built with plotly) and a
-#' static UMAP (built with Seurat and ggplot2) of the result of
-#' [run_optimization()], with cells colored by cluster.
+#' Creates a static UMAP (built with Seurat and ggplot2) of the result of
+#' [run_optimization()], with cells colored by cluster. Optionally, the static
+#' UMAP and an interactive UMAP (self-contained HTML, built with plotly) are
+#' saved to files.
 #'
 #' @param result The `SingleCellExperiment` returned by [run_optimization()].
 #'   Its `"UMAP"` reduced dimensions and its `seurat_clusters` cell metadata
 #'   are plotted.
-#' @param file_html Path of the HTML file for the interactive plot.
-#' @param file_static Path of the image file for the static plot. The
-#'   file extension sets the format, as in [ggplot2::ggsave()].
+#' @param file_html Optional path of the HTML file for the interactive plot
+#'   to be saved
+#' @param file_static Optional path of the image file for the static plot
+#'   to be saved. The file extension sets the format.
 #'
-#' @return The plotly widget, invisibly.
+#' @return The static plot as ggplot object. It is returned invisibly if a
+#'   file is saved.
 #' @export
 #'
 #' @examples
@@ -53,10 +56,17 @@ marker_hover_text <- function(markers) {
 #'     se_object = SummarizedExperiment::SummarizedExperiment(
 #'         assays = list(counts = counts)),
 #'     mu = 2, lambda = 4, max_iterations = 2, num_processes = 1)
+#'
+#' # return the static plot, which can be extended with ggplot2
+#' plot_umap(sce) + ggplot2::ggtitle("Optimized UMAP")
+#'
+#' # save the interactive and the static plot
 #' plot_umap(sce, file_html = tempfile(fileext = ".html"),
 #'     file_static = tempfile(fileext = ".png"))
-plot_umap <- function(result, file_html, file_static) {
+plot_umap <- function(result, file_html = NULL, file_static = NULL) {
     checkmate::assert_class(result, "SingleCellExperiment")
+    checkmate::assert_string(file_html, null.ok = TRUE)
+    checkmate::assert_string(file_static, null.ok = TRUE)
     if (!"UMAP" %in% SingleCellExperiment::reducedDimNames(result)) {
         stop("'result' has no \"UMAP\" reduced dimensions", call. = FALSE)
     }
@@ -72,10 +82,9 @@ plot_umap <- function(result, file_html, file_static) {
         file_html = file_html, file_static = file_static)
 }
 
-# writes the interactive and static UMAP plots
-# umap: coordinates with columns umap_1 and umap_2 and cell barcodes as row
-# names; clusters: cluster per cell, named by barcode; markers: NULL or a
-# FindAllMarkers() table, shown on hover; seurat: object with a umap reduction
+# creates the static and interactive UMAP plot (if file path is given) and
+# saves them to files
+# the static plot is always returned
 plot_umap_files <- function(umap, clusters, markers, seurat, file_html,
     file_static) {
     umap <- data.frame(umap,
@@ -96,7 +105,9 @@ plot_umap_files <- function(umap, clusters, markers, seurat, file_html,
     p <- plotly::plot_ly(umap, x = ~umap_1, y = ~umap_2, type = "scattergl",
         mode = "markers", color = ~cluster_label,
         colors = unname(cluster_colors), text = ~hover, hoverinfo = "text")
-    htmlwidgets::saveWidget(p, file_html, selfcontained = TRUE)
+    if (!is.null(file_html)) {
+        htmlwidgets::saveWidget(p, file_html, selfcontained = TRUE)
+    }
 
     # the reduction is "umap" from Seurat and "UMAP" after as.Seurat(sce)
     reduction <- grep("^umap$", SeuratObject::Reductions(seurat),
@@ -108,32 +119,38 @@ plot_umap_files <- function(umap, clusters, markers, seurat, file_html,
         ggplot2::scale_color_manual(name = "Cluster", values = cluster_colors,
             labels = cluster_labels, drop = FALSE) +
         ggplot2::theme(plot.margin = ggplot2::margin(5, 5, 0, 5))
-    save_plot(umap_plot, file_static)
-    invisible(p)
+    if (!is.null(file_static)) save_plot(umap_plot, file_static)
+    if (is.null(file_html) && is.null(file_static)) umap_plot
+    else invisible(umap_plot)
 }
 
 #' Plot the fitness of each individual per generation
 #'
-#' Saves a scatter plot with the generation on the x axis and the fitness
+#' Creates a scatter plot with the generation on the x axis and the fitness
 #' (Calinski-Harabasz index) of each individual of that generation on the
 #' y axis.
 #'
 #' @param result The `SingleCellExperiment` returned by [run_optimization()],
 #'   or a data frame with the columns `generation` and `fitness`, such as
 #'   `S4Vectors::metadata(result)$geneticumap$fitness_evolution`.
-#' @param file Path of the image file to write. The file extension sets
-#'   the format, as in [ggplot2::ggsave()].
+#' @param file Optional path of the image file to save the plot to. The file
+#'   extension sets the format, as in [ggplot2::ggsave()]. If `NULL`
+#'   (default), the plot is not saved.
 #' @param ymax Upper limit of the y axis. Defaults to the largest fitness
 #'   value plus 5%.
 #'
-#' @return The ggplot object, invisibly.
+#' @return The ggplot object. It is returned invisibly if `file` is given.
 #' @export
 #'
 #' @examples
 #' fitness_evolution <- data.frame(generation = rep(0:2, each = 4),
 #'     fitness = c(10, 12, 9, 11, 13, 12, 14, 11, 15, 14, 13, 16))
+#' plot_fitness(fitness_evolution)
+#'
+#' # save the plot as PNG file
 #' plot_fitness(fitness_evolution, file = tempfile(fileext = ".png"))
-plot_fitness <- function(result, file, ymax = NULL) {
+plot_fitness <- function(result, file = NULL, ymax = NULL) {
+    checkmate::assert_string(file, null.ok = TRUE)
     if (inherits(result, "SingleCellExperiment")) {
         fitness <- S4Vectors::metadata(result)$geneticumap$fitness_evolution
         if (is.null(fitness)) {
@@ -154,6 +171,7 @@ plot_fitness <- function(result, file, ymax = NULL) {
         ggplot2::coord_cartesian(ylim = c(0, ymax)) +
         ggplot2::geom_point(size = 0.3) +
         ggplot2::labs(x = "Generation", y = "Fitness")
+    if (is.null(file)) return(scatter_plot)
     save_plot(scatter_plot, file)
     invisible(scatter_plot)
 }
@@ -183,5 +201,5 @@ plot_fitness_from_evolution <- function(fitness_fun, config, output_file,
         config = config)
     fitness <- fitness_table(res)
     ymax <- max(c(fitness$fitness, default_fitness), na.rm = TRUE) * 1.05
-    plot_fitness(fitness, output_file, ymax)
+    plot_fitness(fitness, file = output_file, ymax = ymax)
 }

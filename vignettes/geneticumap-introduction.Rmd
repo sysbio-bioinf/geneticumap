@@ -175,21 +175,27 @@ print(optimization_parameters)
 The exported plotting functions `plot_umap()` and `plot_fitness()` take the
 returned `SingleCellExperiment` directly. The UMAP plot uses its UMAP
 coordinates and cluster identities; the fitness plot uses the fitness of each
-generation from its metadata.
+generation from its metadata. Both return the static plot as ggplot object.
 
 ```{r umap, fig.cap="UMAP by cluster identity"}
-umap_plot_files <- file.path(tempdir(), c("geneticumap-sce-umap.html",
-    "geneticumap-sce-umap.png"))
-umap_widget <- plot_umap(bioc_result, file_html = umap_plot_files[1],
-    file_static = umap_plot_files[2])
-print(umap_widget)
-knitr::include_graphics(umap_plot_files[2])
+plot_umap(bioc_result)
 ```
 
 ```{r fitness, fig.cap="Fitness by generation"}
-fitness_plot_file <- file.path(tempdir(), "geneticumap-sce-fitness.png")
-plot_fitness(bioc_result, file = fitness_plot_file)
-knitr::include_graphics(fitness_plot_file)
+plot_fitness(bioc_result)
+```
+
+To save the created plots, pass the optional destination file paths.
+`plot_umap()` saves the static plot to`file_static` and an interactive (html)
+version, which shows the cluster of a cell on hover, to `file_html`.
+The file extension of a static plot sets its format.
+
+```{r save-plots}
+plot_umap(bioc_result,
+    file_html = file.path(tempdir(), "geneticumap-umap.html"),
+    file_static = file.path(tempdir(), "geneticumap-umap.png"))
+plot_fitness(bioc_result,
+    file = file.path(tempdir(), "geneticumap-fitness.pdf"))
 ```
 
 ## References

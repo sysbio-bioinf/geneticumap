@@ -348,13 +348,10 @@ internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
 #' - `umap-static-default-seurat.png`: static UMAP of the default parameter
 #'   set, for comparison with the optimized one
 #'
-#' Without `results_dir`, no plots are written. The fitness plot and the UMAP
-#' plots of the optimized parameter set can then be created by passing the
-#' returned result to the exported functions [plot_fitness()] and
-#' [plot_umap()], e.g. `plot_fitness(result, file = "fitness.png")`. The
-#' marker genes are not part of the returned result, so the interactive UMAP
-#' made this way shows only the cluster of each cell on hover.
-#' See the package vignette for a complete example.
+#' Without `results_dir`, no plots are written.
+#' The fitness plot and the UMAP plots of the optimized parameter set can
+#' be created by passing the returned result to the exported plotting functions
+#' [plot_fitness()] and [plot_umap()].
 #'
 #' @param data_dir the optional directory with a .h5 file or 10X Genomics
 #' dataset (expected files: barcodes.tsv, genes.tsv, matrix.mtx)

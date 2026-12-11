@@ -4,29 +4,33 @@
 \alias{plot_fitness}
 \title{Plot the fitness of each individual per generation}
 \usage{
-plot_fitness(result, file, ymax = NULL)
+plot_fitness(result, file = NULL, ymax = NULL)
 }
 \arguments{
 \item{result}{The \code{SingleCellExperiment} returned by \code{\link[=run_optimization]{run_optimization()}},
 or a data frame with the columns \code{generation} and \code{fitness}, such as
 \code{S4Vectors::metadata(result)$geneticumap$fitness_evolution}.}
 
-\item{file}{Path of the image file to write. The file extension sets
-the format, as in \code{\link[ggplot2:ggsave]{ggplot2::ggsave()}}.}
+\item{file}{Optional path of the image file to save the plot to. The file
+extension sets the format, as in \code{\link[ggplot2:ggsave]{ggplot2::ggsave()}}. If \code{NULL}
+(default), the plot is not saved.}
 
 \item{ymax}{Upper limit of the y axis. Defaults to the largest fitness
 value plus 5\%.}
 }
 \value{
-The ggplot object, invisibly.
+The ggplot object. It is returned invisibly if \code{file} is given.
 }
 \description{
-Saves a scatter plot with the generation on the x axis and the fitness
+Creates a scatter plot with the generation on the x axis and the fitness
 (Calinski-Harabasz index) of each individual of that generation on the
 y axis.
 }
 \examples{
 fitness_evolution <- data.frame(generation = rep(0:2, each = 4),
     fitness = c(10, 12, 9, 11, 13, 12, 14, 11, 15, 14, 13, 16))
+plot_fitness(fitness_evolution)
+
+# save the plot as PNG file
 plot_fitness(fitness_evolution, file = tempfile(fileext = ".png"))
 }
