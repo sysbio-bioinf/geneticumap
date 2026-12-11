@@ -16,7 +16,7 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ## What geneticUMAP does
 
 Single-cell RNA sequencing (scRNA-seq) enables the characterization of cellular
-heterogeneity at single-cell resolution,but its interpretation relies on
+heterogeneity at single-cell resolution, but its interpretation relies on
 computational workflows for dimensionality reduction and visualization.
 These workflows require multiple parameter choices in preprocessing, clustering,
 and visualization steps. Although general recommendations exist, suitable
@@ -78,7 +78,8 @@ can be set with `qc_nfeature_min`, `qc_nfeature_max`,
 
 ## Run an Optimization
 
-The example below runs the optimization with a `SummarizedExperiment`. Instead,
+The examples in this vignette use the package's test dataset. Below, it is
+loaded into a `SummarizedExperiment` and passed to `se_object`. Instead,
 you can also pass the directory path to `data_dir` in `run_optimization()`.
 
 Result files are written only when `results_dir` is supplied. In that case,
@@ -155,8 +156,9 @@ bioc_result <- run_optimization(
 ```
 
 The returned `SingleCellExperiment` contains the UMAP coordinates in its
-reduced dimensions and cluster identities in its cell metadata. Parameters
-and fitness scores for each generation are stored in its metadata.
+reduced dimensions and cluster identities in its cell metadata. Parameters,
+fitness scores for each generation and the marker genes of each cluster are
+stored in its metadata.
 
 ```{r inspect-bioconductor-result}
 umap_coordinates <- SingleCellExperiment::reducedDim(bioc_result, "UMAP")
@@ -165,11 +167,13 @@ names(cluster_identities) <- colnames(bioc_result)
 result_metadata <- S4Vectors::metadata(bioc_result)$geneticumap
 optimization_parameters <- result_metadata$parameters
 fitness_evolution <- result_metadata$fitness_evolution
+markers <- result_metadata$markers
 
 print(utils::head(umap_coordinates, 5))
 print(utils::head(cluster_identities, 5))
 print(utils::head(fitness_evolution))
 print(optimization_parameters)
+print(utils::head(markers))
 ```
 
 The exported plotting functions `plot_umap()` and `plot_fitness()` take the
@@ -186,8 +190,9 @@ plot_fitness(bioc_result)
 ```
 
 To save the created plots, pass the optional destination file paths.
-`plot_umap()` saves the static plot to`file_static` and an interactive (html)
-version, which shows the cluster of a cell on hover, to `file_html`.
+`plot_umap()` saves the static plot to `file_static` and an interactive (html)
+version, which shows the cluster of a cell and the top 20 marker genes of that
+cluster on hover, to `file_html`.
 The file extension of a static plot sets its format.
 
 ```{r save-plots}
