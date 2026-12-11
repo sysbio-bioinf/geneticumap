@@ -11,7 +11,7 @@ make_qc_seurat <- function(n_features, percent_mt) {
         paste0("cell", seq_along(n_features)))
     # suppress Seurat warning about tiny data set
     seurat_obj <- suppressWarnings(Seurat::CreateSeuratObject(
-        counts = methods::as(counts, "CsparseMatrix")))
+        counts = SeuratObject::as.sparse(counts)))
     # set percent_mt directly instead of computing it from MT- genes
     seurat_obj$percent_mt <- percent_mt
     seurat_obj

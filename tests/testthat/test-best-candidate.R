@@ -5,8 +5,8 @@
 # minimal Seurat object with a umap reduction and cluster identities, as
 # returned by sc_clustering_pipeline()
 make_clustered_seurat <- function() {
-    counts <- methods::as(matrix(1, 3, 4, dimnames = list(
-        paste0("gene", 1:3), paste0("cell", 1:4))), "CsparseMatrix")
+    counts <- SeuratObject::as.sparse(matrix(1, 3, 4, dimnames = list(
+        paste0("gene", 1:3), paste0("cell", 1:4))))
     # suppress Seurat warning about tiny data set
     seurat_obj <- suppressWarnings(Seurat::CreateSeuratObject(counts))
     # fixed UMAP coordinates: two pairs of cells, 10 units apart

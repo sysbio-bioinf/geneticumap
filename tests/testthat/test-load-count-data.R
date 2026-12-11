@@ -48,7 +48,7 @@ test_that("load_count_data reads an h5 file", {
 test_that("load_count_data returns the counts assay of a SummarizedExperiment", {
     # a second assay (logcounts) makes sure the "counts" assay is chosen
     # and not just the first one
-    sparse <- methods::as(counts, "CsparseMatrix")
+    sparse <- SeuratObject::as.sparse(counts)
     dimnames(sparse) <- list(gene_names, barcodes)
     se <- SummarizedExperiment::SummarizedExperiment(
         list(counts = sparse, logcounts = log1p(sparse)))
@@ -58,7 +58,7 @@ test_that("load_count_data returns the counts assay of a SummarizedExperiment", 
 
 test_that("se_object takes precedence over data_dir", {
     # data_dir points to a folder that does not exist
-    sparse <- methods::as(counts, "CsparseMatrix")
+    sparse <- SeuratObject::as.sparse(counts)
     dimnames(sparse) <- list(gene_ids, barcodes)
     se <- SummarizedExperiment::SummarizedExperiment(list(counts = sparse))
 
