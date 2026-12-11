@@ -88,6 +88,10 @@ test_that("Evolution runs successfully (single-threaded)", {
         result_params <- result_metadata$parameters
         expect_named(result_metadata$fitness_evolution,
             c("generation", "fitness"))
+        # marker genes of each cluster are kept for the interactive UMAP
+        expect_s3_class(result_metadata$markers, "data.frame")
+        expect_true(all(c("cluster", "gene", "avg_log2FC") %in%
+            colnames(result_metadata$markers)))
 
         # check optimized parameters are in default ranges
         check_scale_factor_in_range(result_params$scale_factor)

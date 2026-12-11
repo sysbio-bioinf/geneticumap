@@ -68,6 +68,20 @@ test_that("plot_umap saves only the given files", {
     expect_false(file.exists(file_html))
 })
 
+# the hover text of the interactive plot shows the stored marker genes
+test_that("plot_umap shows stored marker genes in the interactive plot", {
+    sce <- make_result_sce()
+    S4Vectors::metadata(sce)$geneticumap$markers <- data.frame(
+        cluster = factor(c("0", "1")), gene = c("MARKERGENE0", "MARKERGENE1"),
+        avg_log2FC = c(2, 3))
+    file_html <- tempfile(fileext = ".html")
+    suppressWarnings(plot_umap(sce, file_html = file_html))
+
+    html <- paste(readLines(file_html, warn = FALSE), collapse = "\n")
+    expect_match(html, "MARKERGENE0", fixed = TRUE)
+    expect_match(html, "MARKERGENE1", fixed = TRUE)
+})
+
 test_that("plot_umap rejects invalid input", {
     no_umap <- make_result_sce()
     SingleCellExperiment::reducedDim(no_umap, "UMAP") <- NULL

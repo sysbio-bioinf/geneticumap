@@ -124,9 +124,10 @@ with - default is the minimum of number of individuals and available cores}
 \value{
 A \code{SingleCellExperiment} containing the optimized result, with the
 UMAP coordinates in its \code{"UMAP"} reduced dimensions, the cluster identities
-in its \code{seurat_clusters} cell metadata, and the parameters and fitness by
-generation in its \code{geneticumap} metadata. It can be passed directly to
-\code{\link[=plot_umap]{plot_umap()}} and \code{\link[=plot_fitness]{plot_fitness()}}.
+in its \code{seurat_clusters} cell metadata, and the parameters, the fitness by
+generation and the marker genes of each cluster (as returned by
+\code{\link[Seurat:FindAllMarkers]{Seurat::FindAllMarkers()}}) in its \code{geneticumap} metadata. It can be passed
+directly to \code{\link[=plot_umap]{plot_umap()}} and \code{\link[=plot_fitness]{plot_fitness()}}.
 }
 \description{
 This function optimizes UMAP-based clustering pipeline parameters for
@@ -275,16 +276,10 @@ hovering a cell shows the top 20 marker genes of its cluster
 set, for comparison with the optimized one
 }
 
-Without \code{results_dir}, no plots are written. The fitness plot and the UMAP
-plots of the optimized parameter set can then be created by passing the
-returned result to the exported functions \code{\link[=plot_fitness]{plot_fitness()}} and
-\code{\link[=plot_umap]{plot_umap()}}. Both return the (static) plot as ggplot object and save
-plots only to the files given, e.g.
-\code{plot_fitness(result, file = "fitness.png")} or
-\code{plot_umap(result, file_html = "umap.html", file_static = "umap.png")}. The
-marker genes are not part of the returned result, so the interactive UMAP
-made this way shows only the cluster of each cell on hover.
-See the package vignette for a complete example.
+Without \code{results_dir}, no plots are written.
+The fitness plot and the UMAP plots of the optimized parameter set can
+be created by passing the returned result to the exported plotting functions
+\code{\link[=plot_fitness]{plot_fitness()}} and \code{\link[=plot_umap]{plot_umap()}}.
 }
 
 \examples{

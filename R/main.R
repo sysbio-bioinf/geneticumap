@@ -213,6 +213,7 @@ internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
     names(best_candidate$best.params) <- optimization_params
     return(list(parameters = best_candidate$best.params,
         seurat = best_candidate$best.seurat,
+        markers = best_candidate$best.markers,
         fitness_evolution = fitness_evolution))
 }
 
@@ -412,9 +413,10 @@ internal_run_optimization <- function(config, se_object=NULL, data_dir=NULL,
 #' @export
 #' @returns A `SingleCellExperiment` containing the optimized result, with the
 #' UMAP coordinates in its `"UMAP"` reduced dimensions, the cluster identities
-#' in its `seurat_clusters` cell metadata, and the parameters and fitness by
-#' generation in its `geneticumap` metadata. It can be passed directly to
-#' [plot_umap()] and [plot_fitness()].
+#' in its `seurat_clusters` cell metadata, and the parameters, the fitness by
+#' generation and the marker genes of each cluster (as returned by
+#' [Seurat::FindAllMarkers()]) in its `geneticumap` metadata. It can be passed
+#' directly to [plot_umap()] and [plot_fitness()].
 #' @examples
 #' # load package example data
 #' data_dir <- system.file("extdata", "exampledata", package="geneticumap")
@@ -476,6 +478,7 @@ run_optimization <- function(data_dir = NULL, se_object = NULL,
     result_sce <- Seurat::as.SingleCellExperiment(result$seurat)
     S4Vectors::metadata(result_sce)$geneticumap <- list(
         parameters = result$parameters,
-        fitness_evolution = result$fitness_evolution)
+        fitness_evolution = result$fitness_evolution,
+        markers = result$markers)
     return(result_sce)
 }

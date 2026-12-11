@@ -41,7 +41,9 @@ marker_hover_text <- function(markers) {
 #'   Its `"UMAP"` reduced dimensions and its `seurat_clusters` cell metadata
 #'   are plotted.
 #' @param file_html Optional path of the HTML file for the interactive plot
-#'   to be saved
+#'   to be saved. Hovering a cell in the interactive plot shows the top 20
+#'   marker genes of its cluster, taken from
+#'   `S4Vectors::metadata(result)$geneticumap$markers`.
 #' @param file_static Optional path of the image file for the static plot
 #'   to be saved. The file extension sets the format.
 #'
@@ -78,7 +80,9 @@ plot_umap <- function(result, file_html = NULL, file_static = NULL) {
     seurat <- Seurat::as.Seurat(result)
     SeuratObject::Idents(seurat) <- clusters
     plot_umap_files(umap = SingleCellExperiment::reducedDim(result, "UMAP"),
-        clusters = clusters, markers = NULL, seurat = seurat,
+        clusters = clusters,
+        markers = S4Vectors::metadata(result)$geneticumap$markers,
+        seurat = seurat,
         file_html = file_html, file_static = file_static)
 }
 

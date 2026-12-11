@@ -11,12 +11,13 @@ plot_umap(result, file_html = NULL, file_static = NULL)
 Its \code{"UMAP"} reduced dimensions and its \code{seurat_clusters} cell metadata
 are plotted.}
 
-\item{file_html}{Optional path of the HTML file for the interactive plot.
-If \code{NULL} (default), the interactive plot is not saved.}
+\item{file_html}{Optional path of the HTML file for the interactive plot
+to be saved. Hovering a cell in the interactive plot shows the top 20
+marker genes of its cluster, taken from
+\code{S4Vectors::metadata(result)$geneticumap$markers}.}
 
-\item{file_static}{Optional path of the image file for the static plot. The
-file extension sets the format, as in \code{\link[ggplot2:ggsave]{ggplot2::ggsave()}}. If \code{NULL}
-(default), the static plot is not saved.}
+\item{file_static}{Optional path of the image file for the static plot
+to be saved. The file extension sets the format.}
 }
 \value{
 The static plot as ggplot object. It is returned invisibly if a
