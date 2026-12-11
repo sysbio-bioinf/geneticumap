@@ -1,8 +1,8 @@
 Package: geneticumap
 Title: GeneticUMAP: Objective and Robust Parameter Optimization for
     scRNA-Seq Data
-Version: 0.99.6
-Date: 2026-10-20
+Version: 0.99.7
+Date: 2026-12-11
 Authors@R: c(
     person("Hanna", "Wagner", email = "hanna.wagner@uni-ulm.de",
         role = c("aut")),
